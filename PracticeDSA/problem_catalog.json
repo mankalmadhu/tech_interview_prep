@@ -1233,5 +1233,18 @@
       "rating": 3,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/fenwick_tree/range_sum_query_mutable.py",
+    "problem_name": "Range Sum Query - Mutable",
+    "primary_data_structure": "None/Pure Math",
+    "primary_technique": "Fenwick Tree (Binary Indexed Tree)",
+    "difficulty_signal": "Medium",
+    "review": {
+      "last_reviewed": "2026-10-16",
+      "next_due": "2026-10-18",
+      "rating": 1,
+      "review_count": 1
+    }
   }
 ]
