@@ -1272,5 +1272,18 @@
       "rating": 3,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/string_matching/first_occurrence_string.py",
+    "problem_name": "Find the Index of the First Occurrence in a String",
+    "primary_data_structure": "String",
+    "primary_technique": "Rabin-Karp (rolling hash) / KMP (LPS failure function)",
+    "difficulty_signal": "Hard",
+    "review": {
+      "last_reviewed": "2026-10-27",
+      "next_due": "2026-10-29",
+      "rating": 2,
+      "review_count": 1
+    }
   }
 ]
