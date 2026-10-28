@@ -1285,5 +1285,18 @@
       "rating": 2,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/cache/lru_cache.py",
+    "problem_name": "LRU Cache",
+    "primary_data_structure": "Hash Map + Doubly Linked List",
+    "primary_technique": "Design (O(1) get/put via hash map node lookup + DLL recency ordering)",
+    "difficulty_signal": "Medium",
+    "review": {
+      "last_reviewed": "2026-10-28",
+      "next_due": "2026-11-11",
+      "rating": 4,
+      "review_count": 1
+    }
   }
 ]
