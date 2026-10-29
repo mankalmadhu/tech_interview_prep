@@ -1298,5 +1298,18 @@
       "rating": 4,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/cache/lfu_cache.py",
+    "problem_name": "LFU Cache",
+    "primary_data_structure": "Hash Map + per-frequency Doubly Linked List buckets",
+    "primary_technique": "Design (O(1) get/put via hash map node lookup + min_freq tracking + per-bucket LRU tie-break)",
+    "difficulty_signal": "Hard",
+    "review": {
+      "last_reviewed": "2026-10-29",
+      "next_due": "2026-11-05",
+      "rating": 3,
+      "review_count": 1
+    }
   }
 ]
