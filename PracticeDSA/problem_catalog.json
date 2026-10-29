@@ -1248,7 +1248,7 @@
     }
   },
   {
-    "file_path": "PracticeDSA/segment_tree/range_min_query_mutable.py",
+    "file_path": "PracticeDSA/trees/range_min_query_mutable.py",
     "problem_name": "Range Minimum Query - Mutable",
     "primary_data_structure": "None/Pure Math",
     "primary_technique": "Segment Tree (iterative 2N array + recursive 4N array)",
@@ -1261,7 +1261,7 @@
     }
   },
   {
-    "file_path": "PracticeDSA/monotonic_deque/sliding_window_maximum.py",
+    "file_path": "PracticeDSA/stacks/sliding_window_maximum.py",
     "problem_name": "Sliding Window Maximum",
     "primary_data_structure": "Deque",
     "primary_technique": "Monotonic Deque",
@@ -1274,7 +1274,7 @@
     }
   },
   {
-    "file_path": "PracticeDSA/string_matching/first_occurrence_string.py",
+    "file_path": "PracticeDSA/strings/first_occurrence_string.py",
     "problem_name": "Find the Index of the First Occurrence in a String",
     "primary_data_structure": "String",
     "primary_technique": "Rabin-Karp (rolling hash) / KMP (LPS failure function)",
