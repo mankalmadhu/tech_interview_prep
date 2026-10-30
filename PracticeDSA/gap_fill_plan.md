@@ -33,7 +33,7 @@ per `.agents/rules/interview_tutor.md`.
 | 8 | Network flow, bipartite matching, weighted DAG shortest paths | ⏳ | not started ⬇️ (rare at this level unless role-specific) |
 | 9 | Bellman-Ford and Floyd-Warshall | ✅ | done |
 | 10 | Advanced string algos: KMP, Z-algorithm, Rabin-Karp, suffix arrays, rolling hash | ⏳ | KMP + Rabin-Karp done; **Z-algorithm, suffix arrays not done** ⬇️ |
-| 11 | Interval DP, bitmask DP, digit DP, tree DP, DP optimizations | 🔜 | Burst Balloons (interval), Partition to K Equal Sum Subsets (bitmask) queued; **digit DP** ⬇️ (competitive-programming pattern, rare in interviews); **tree DP, DP optimizations still open** |
+| 11 | Interval DP, bitmask DP, digit DP, tree DP, DP optimizations | 🔄 | Burst Balloons ✅ (`PracticeDSA/dp/burst_balloons.py`, catalog #102); Partition to K Equal Sum Subsets (bitmask) still queued; **digit DP** ⬇️ (competitive-programming pattern, rare in interviews); **tree DP, DP optimizations still open** |
 | 12 | 2D/grid DP (minimally represented) | ⏳ | not started |
 | 13 | Advanced monotonic deque / sliding-window maximum | ✅ | Sliding Window Maximum, in `stacks/` |
 | 14 | Prefix-tree autocomplete / word dictionaries | ✅ | Trie, Word Search II, Longest Word in Dictionary |
@@ -43,10 +43,9 @@ per `.agents/rules/interview_tutor.md`.
 
 ## Currently queued (next up, in order)
 
-1. Burst Balloons (LC 312) — interval DP
-2. Partition to K Equal Sum Subsets (LC 698) — bitmask DP
-3. Copy List with Random Pointer (LC 138) — linked-list pointer manipulation
-4. Reorder List (LC 143) — linked-list synthesis (find-middle + reverse + merge)
+1. Partition to K Equal Sum Subsets (LC 698) — bitmask DP
+2. Copy List with Random Pointer (LC 138) — linked-list pointer manipulation
+3. Reorder List (LC 143) — linked-list synthesis (find-middle + reverse + merge)
 
 ## After the queue: remaining open items to revisit (not discarded)
 

@@ -1311,5 +1311,18 @@
       "rating": 3,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/dp/burst_balloons.py",
+    "problem_name": "Burst Balloons",
+    "primary_data_structure": "Array",
+    "primary_technique": "Dynamic Programming (Interval DP)",
+    "difficulty_signal": "Hard",
+    "review": {
+      "last_reviewed": "2026-10-30",
+      "next_due": "2026-11-06",
+      "rating": 3,
+      "review_count": 1
+    }
   }
 ]
