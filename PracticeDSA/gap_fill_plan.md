@@ -1,0 +1,69 @@
+# DSA Gap-Fill Plan
+
+Source: an `explore` subagent audit of all 81 original reviewed problems
+(2026-10-07), which produced a `GAPS` list of staff/principal-level
+topics/patterns NOT represented (or only minimally represented) in the
+repo at that time. This file tracks that original list end-to-end so
+nothing gets silently dropped. Nothing here is being discarded — low
+priority items are marked explicitly rather than deleted.
+
+Each item, once started, gets its own scratch file in
+`PracticeDSA/review/`, is debugged Socratically, stress-tested, ported
+to a permanent file, and added to `PracticeDSA/problem_catalog.json`
+per `.agents/rules/interview_tutor.md`.
+
+## Status legend
+- ✅ Done
+- 🔜 Queued next
+- ⏳ Identified, not yet started
+- ⬇️ Lower priority (rare in interviews at this level) — kept on the
+  list, not discarded, just deprioritized
+
+## Original GAPS list (verbatim source, 2026-10-07) + current status
+
+| # | Gap item (from original audit) | Status | Notes |
+|---|---|---|---|
+| 1 | Trie | ✅ | `PracticeDSA/trie/trie.py` |
+| 2 | Union-Find / Disjoint Set | ✅ | Redundant Connection, Accounts Merge, weighted Union-Find |
+| 3 | Minimum Spanning Tree (Kruskal / Prim) | ✅ | Min Cost to Connect All Points |
+| 4 | Heap-based k-way merge and median-of-stream | ⏳ | k-way merge done (Merge K Sorted Lists); **median-of-stream (Find Median from Data Stream) still open** |
+| 5 | LRU/LFU cache and other design problems | ✅ | `PracticeDSA/cache/lru_cache.py`, `lfu_cache.py` |
+| 6 | Segment tree, Fenwick tree, sparse table, range-query | ⏳ | Segment + Fenwick done; **sparse table not done** ⬇️ |
+| 7 | SCC, bridges, articulation points, advanced graph algos | ⏳ | not started |
+| 8 | Network flow, bipartite matching, weighted DAG shortest paths | ⏳ | not started ⬇️ (rare at this level unless role-specific) |
+| 9 | Bellman-Ford and Floyd-Warshall | ✅ | done |
+| 10 | Advanced string algos: KMP, Z-algorithm, Rabin-Karp, suffix arrays, rolling hash | ⏳ | KMP + Rabin-Karp done; **Z-algorithm, suffix arrays not done** ⬇️ |
+| 11 | Interval DP, bitmask DP, digit DP, tree DP, DP optimizations | 🔜 | Burst Balloons (interval), Partition to K Equal Sum Subsets (bitmask) queued; **digit DP** ⬇️ (competitive-programming pattern, rare in interviews); **tree DP, DP optimizations still open** |
+| 12 | 2D/grid DP (minimally represented) | ⏳ | not started |
+| 13 | Advanced monotonic deque / sliding-window maximum | ✅ | Sliding Window Maximum, in `stacks/` |
+| 14 | Prefix-tree autocomplete / word dictionaries | ✅ | Trie, Word Search II, Longest Word in Dictionary |
+| 15 | Reservoir sampling, randomized quickselect, probabilistic DS | ⏳ | not started |
+| 16 | Circular linked lists, doubly linked lists, skip lists, linked-list intersection/reordering | 🔜 | Reorder List, Copy List with Random Pointer queued; **circular LL, skip list, linked-list intersection still open** |
+| 17 | Concurrency, threading, rate limiting, system-design-oriented coding problems | ⏳ | not started ⬇️ (overlaps with System Design track — may be better covered there, e.g. Rate Limiter is in the system-design plan already) |
+
+## Currently queued (next up, in order)
+
+1. Burst Balloons (LC 312) — interval DP
+2. Partition to K Equal Sum Subsets (LC 698) — bitmask DP
+3. Copy List with Random Pointer (LC 138) — linked-list pointer manipulation
+4. Reorder List (LC 143) — linked-list synthesis (find-middle + reverse + merge)
+
+## After the queue: remaining open items to revisit (not discarded)
+
+- Find Median from Data Stream (heap-based median-of-stream)
+- One SCC / bridges / articulation-points problem
+- One tree DP problem (e.g. House Robber III)
+- One 2D/grid DP problem
+- One quickselect / reservoir-sampling problem
+- Linked-list intersection (Intersection of Two Linked Lists)
+- Sparse table, Z-algorithm/suffix arrays, digit DP, network flow/bipartite
+  matching, concurrency-coding problems — flagged ⬇️ lower priority, revisit
+  only if time allows after everything else above is done
+
+## Note on the "32" estimate
+
+The original gap-fill plan quoted "~30-40 essential problems" / "32"
+as a rough day-count estimate, not a fixed enumerated list. The table
+above is the actual source of truth going forward — the final count
+will be whatever it naturally lands on once every row is resolved or
+deliberately deprioritized.
