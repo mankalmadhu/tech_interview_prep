@@ -1337,5 +1337,18 @@
       "rating": 1,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/linked_list/copy_list_with_random_pointer.py",
+    "problem_name": "Copy List with Random Pointer",
+    "primary_data_structure": "Linked List",
+    "primary_technique": "Hash Map mapping (+ O(1)-space interleaving variant)",
+    "difficulty_signal": "Medium",
+    "review": {
+      "last_reviewed": "2026-11-03",
+      "next_due": "2026-11-10",
+      "rating": 3,
+      "review_count": 1
+    }
   }
 ]

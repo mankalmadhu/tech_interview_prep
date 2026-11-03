@@ -38,13 +38,12 @@ per `.agents/rules/interview_tutor.md`.
 | 13 | Advanced monotonic deque / sliding-window maximum | ✅ | Sliding Window Maximum, in `stacks/` |
 | 14 | Prefix-tree autocomplete / word dictionaries | ✅ | Trie, Word Search II, Longest Word in Dictionary |
 | 15 | Reservoir sampling, randomized quickselect, probabilistic DS | ⏳ | not started |
-| 16 | Circular linked lists, doubly linked lists, skip lists, linked-list intersection/reordering | 🔜 | Reorder List, Copy List with Random Pointer queued; **circular LL, skip list, linked-list intersection still open** |
+| 16 | Circular linked lists, doubly linked lists, skip lists, linked-list intersection/reordering | 🔄 | Copy List with Random Pointer ✅ (`PracticeDSA/linked_list/copy_list_with_random_pointer.py`, catalog #104); Reorder List queued; **circular LL, skip list, linked-list intersection still open** |
 | 17 | Concurrency, threading, rate limiting, system-design-oriented coding problems | ⏳ | not started ⬇️ (overlaps with System Design track — may be better covered there, e.g. Rate Limiter is in the system-design plan already) |
 
 ## Currently queued (next up, in order)
 
-1. Copy List with Random Pointer (LC 138) — linked-list pointer manipulation
-2. Reorder List (LC 143) — linked-list synthesis (find-middle + reverse + merge)
+1. Reorder List (LC 143) — linked-list synthesis (find-middle + reverse + merge)
 
 ## After the queue: remaining open items to revisit (not discarded)
 
