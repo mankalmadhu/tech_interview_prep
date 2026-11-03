@@ -1324,5 +1324,18 @@
       "rating": 3,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/dp/partition_k_equal_sum_subsets.py",
+    "problem_name": "Partition to K Equal Sum Subsets",
+    "primary_data_structure": "Array + Bitmask",
+    "primary_technique": "Dynamic Programming (Bitmask DP)",
+    "difficulty_signal": "Hard",
+    "review": {
+      "last_reviewed": "2026-11-03",
+      "next_due": "2026-11-05",
+      "rating": 1,
+      "review_count": 1
+    }
   }
 ]
