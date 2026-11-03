@@ -26,7 +26,7 @@ per `.agents/rules/interview_tutor.md`.
 | 1 | Trie | ✅ | `PracticeDSA/trie/trie.py` |
 | 2 | Union-Find / Disjoint Set | ✅ | Redundant Connection, Accounts Merge, weighted Union-Find |
 | 3 | Minimum Spanning Tree (Kruskal / Prim) | ✅ | Min Cost to Connect All Points |
-| 4 | Heap-based k-way merge and median-of-stream | ⏳ | k-way merge done (Merge K Sorted Lists); **median-of-stream (Find Median from Data Stream) still open** |
+| 4 | Heap-based k-way merge and median-of-stream | ✅ | k-way merge (Merge K Sorted Lists); median-of-stream (`PracticeDSA/heaps/find_median_data_stream.py`) |
 | 5 | LRU/LFU cache and other design problems | ✅ | `PracticeDSA/cache/lru_cache.py`, `lfu_cache.py` |
 | 6 | Segment tree, Fenwick tree, sparse table, range-query | ⏳ | Segment + Fenwick done; **sparse table not done** ⬇️ |
 | 7 | SCC, bridges, articulation points, advanced graph algos | ⏳ | not started |
@@ -37,7 +37,7 @@ per `.agents/rules/interview_tutor.md`.
 | 12 | 2D/grid DP (minimally represented) | ⏳ | not started |
 | 13 | Advanced monotonic deque / sliding-window maximum | ✅ | Sliding Window Maximum, in `stacks/` |
 | 14 | Prefix-tree autocomplete / word dictionaries | ✅ | Trie, Word Search II, Longest Word in Dictionary |
-| 15 | Reservoir sampling, randomized quickselect, probabilistic DS | ⏳ | not started |
+| 15 | Reservoir sampling, randomized quickselect, probabilistic DS | 🔄 | quickselect ✅ (`PracticeDSA/search_n_sort/kth_smallest_elem.py`); **reservoir sampling / probabilistic DS still open** ⬇️ (niche, low interview signal outside data-heavy roles) |
 | 16 | Circular linked lists, doubly linked lists, skip lists, linked-list intersection/reordering | ✅ | Copy List with Random Pointer (`copy_list_with_random_pointer.py`, catalog #104), Reorder List (`reorder_list.py`, catalog #105) done; **circular LL, skip list, linked-list intersection still open** (see remaining items) |
 | 17 | Concurrency, threading, rate limiting, system-design-oriented coding problems | ⏳ | not started ⬇️ (overlaps with System Design track — may be better covered there, e.g. Rate Limiter is in the system-design plan already) |
 
@@ -47,11 +47,10 @@ per `.agents/rules/interview_tutor.md`.
 
 ## After the queue: remaining open items to revisit (not discarded)
 
-- Find Median from Data Stream (heap-based median-of-stream)
 - One SCC / bridges / articulation-points problem
 - One tree DP problem (e.g. House Robber III)
 - One 2D/grid DP problem
-- One quickselect / reservoir-sampling problem
+- One reservoir-sampling problem (⬇️ niche, low signal outside data-heavy roles)
 - Linked-list intersection (Intersection of Two Linked Lists)
 - Sparse table, Z-algorithm/suffix arrays, digit DP, network flow/bipartite
   matching, concurrency-coding problems — flagged ⬇️ lower priority, revisit
