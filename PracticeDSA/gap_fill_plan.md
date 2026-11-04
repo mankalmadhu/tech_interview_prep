@@ -34,7 +34,7 @@ per `.agents/rules/interview_tutor.md`.
 | 9 | Bellman-Ford and Floyd-Warshall | ✅ | done |
 | 10 | Advanced string algos: KMP, Z-algorithm, Rabin-Karp, suffix arrays, rolling hash | ⏳ | KMP + Rabin-Karp done; **Z-algorithm, suffix arrays not done** ⬇️ |
 | 11 | Interval DP, bitmask DP, digit DP, tree DP, DP optimizations | ✅ | Burst Balloons (`burst_balloons.py`, catalog #102), Partition to K Equal Sum Subsets (`partition_k_equal_sum_subsets.py`, catalog #103), House Robber III (`house_robber_iii.py`, catalog #106) done; **digit DP, DP optimizations** ⬇️ (digit DP competitive-programming pattern, rare in interviews) |
-| 12 | 2D/grid DP (minimally represented) | ⏳ | not started |
+| 12 | 2D/grid DP (minimally represented) | ✅ | Minimum Path Sum (`minimum_path_sum.py`, catalog #107) done |
 | 13 | Advanced monotonic deque / sliding-window maximum | ✅ | Sliding Window Maximum, in `stacks/` |
 | 14 | Prefix-tree autocomplete / word dictionaries | ✅ | Trie, Word Search II, Longest Word in Dictionary |
 | 15 | Reservoir sampling, randomized quickselect, probabilistic DS | 🔄 | quickselect ✅ (`PracticeDSA/search_n_sort/kth_smallest_elem.py`); **reservoir sampling / probabilistic DS still open** ⬇️ (niche, low interview signal outside data-heavy roles) |
@@ -48,7 +48,6 @@ per `.agents/rules/interview_tutor.md`.
 ## After the queue: remaining open items to revisit (not discarded)
 
 - One SCC / bridges / articulation-points problem
-- One 2D/grid DP problem
 - One reservoir-sampling problem (⬇️ niche, low signal outside data-heavy roles)
 - Linked-list intersection (Intersection of Two Linked Lists)
 - Sparse table, Z-algorithm/suffix arrays, digit DP, network flow/bipartite
