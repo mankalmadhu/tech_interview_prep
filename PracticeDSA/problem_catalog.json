@@ -1387,7 +1387,8 @@
       "last_reviewed": "2026-11-04",
       "next_due": "2026-11-11",
       "rating": 3,
-      "review_count": 1
+      "review_count": 1,
+      "notes": "Next review: implement O(N) rolling-row space optimization (dropping the full O(M*N) dp table), similar to the technique used in an earlier DP problem."
     }
   }
 ]
