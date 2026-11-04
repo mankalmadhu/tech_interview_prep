@@ -68,12 +68,28 @@ Worked trace (Example 1 above), bottom-up:
   picking whichever alternating layer is most profitable - not just a
   single flat "skip this level" decision.
 
-Complexity Analysis:
----------------------
+Complexity Analysis (recursive, `rob`/`_rob_rec`):
+---------------------------------------------------
 Time:  O(N) - every node visited exactly once, O(1) work per node.
 Space: O(H) for the recursion call stack, where H is the tree height
        - O(log N) for a balanced tree, O(N) worst case for a
        skewed/degenerate tree.
+
+Iterative variants (avoid the call stack, trade it for explicit
+structures - both still O(N) time / O(N) space overall, just with
+bigger constants: O(3N) for `rob_it`, O(2N) for `rob_it_2`):
+
+- `rob_it`: explicit stack + a `visited` set to simulate post-order
+  (push a node once to expose it, a second time - after children are
+  pushed - to process it once both children's results are ready,
+  tracked via `visited`), plus a `dp` dict keyed by node storing each
+  node's (robbed, not_robbed) pair.
+- `rob_it_2`: simpler - no `visited` set needed. Do a normal
+  "root, then push left, then push right" traversal with one stack,
+  which naturally pops in "root, right, left" order; reversing that
+  full list yields "left, right, root" - a valid post-order where
+  every node's children already appear (and are computed) before it.
+  Then a single reversed pass fills the same `dp` dict bottom-up.
 """
 
 
@@ -101,6 +117,67 @@ class Solution:
 
         return robbed, not_robbed
 
+    def rob_it(self, root):
+        """Iterative, explicit stack + visited set to simulate
+        post-order traversal."""
+        if not root:
+            return 0
+
+        stack = [root]
+        visited = set()
+        dp = {None: (0, 0)}
+
+        while stack:
+            node = stack[-1]
+
+            if node in visited:
+                stack.pop()
+                rob_left, not_rob_left = dp[node.left]
+                rob_right, not_rob_right = dp[node.right]
+
+                robbed = node.val + not_rob_left + not_rob_right
+                not_robbed = max(rob_left, not_rob_left) + max(
+                    rob_right, not_rob_right
+                )
+                dp[node] = robbed, not_robbed
+            else:
+                visited.add(node)
+                if node.left:
+                    stack.append(node.left)
+                if node.right:
+                    stack.append(node.right)
+
+        return max(dp[root])
+
+    def rob_it_2(self, root):
+        """Iterative, no visited set: collect nodes via a
+        root-left-right push order (pops as root-right-left), then
+        reverse to get a valid post-order (left-right-root) and
+        process in that order."""
+        if not root:
+            return 0
+
+        pre_order = []
+        stack = [root]
+        while stack:
+            node = stack.pop()
+            pre_order.append(node)
+            if node.left:
+                stack.append(node.left)
+            if node.right:
+                stack.append(node.right)
+
+        dp = {None: (0, 0)}
+        for node in reversed(pre_order):
+            rob_left, not_rob_left = dp[node.left]
+            rob_right, not_rob_right = dp[node.right]
+
+            robbed = node.val + not_rob_left + not_rob_right
+            not_robbed = max(rob_left, not_rob_left) + max(rob_right, not_rob_right)
+            dp[node] = robbed, not_robbed
+
+        return max(dp[root])
+
 
 def build_tree(vals):
     """Helper: build a binary tree from a level-order list (None for
@@ -120,13 +197,14 @@ def build_tree(vals):
 if __name__ == "__main__":
     sol = Solution()
 
-    assert sol.rob(build_tree([3, 2, 3, None, 3, None, 1])) == 7
-    assert sol.rob(build_tree([3, 4, 5, 1, 3, None, 1])) == 9
-    assert sol.rob(build_tree([1, 100])) == 100  # counterexample
-    assert sol.rob(None) == 0
-    assert sol.rob(build_tree([5])) == 5
+    for method in (sol.rob, sol.rob_it, sol.rob_it_2):
+        assert method(build_tree([3, 2, 3, None, 3, None, 1])) == 7
+        assert method(build_tree([3, 4, 5, 1, 3, None, 1])) == 9
+        assert method(build_tree([1, 100])) == 100  # counterexample
+        assert method(None) == 0
+        assert method(build_tree([5])) == 5
 
-    print("Example tests passed!")
+    print("Example tests passed (all 3 approaches)!")
 
     # ---- stress test vs independent top-down oracle ----
     import random
@@ -167,7 +245,11 @@ if __name__ == "__main__":
     for t in range(trials):
         tree = random_tree(10)
         expected = brute_force_rob(tree)
-        actual = sol.rob(tree)
-        assert expected == actual, f"trial {t}: expected={expected} actual={actual}"
+        for method in (sol.rob, sol.rob_it, sol.rob_it_2):
+            actual = method(tree)
+            assert expected == actual, (
+                f"trial {t}: method={method.__name__} "
+                f"expected={expected} actual={actual}"
+            )
 
-    print(f"Stress test passed: {trials} trials.")
+    print(f"Stress test passed: {trials} trials x 3 approaches.")
