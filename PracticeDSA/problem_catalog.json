@@ -1403,5 +1403,18 @@
       "rating": 3,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/linked_list/intersection_of_two_linked_lists.py",
+    "problem_name": "Intersection of Two Linked Lists",
+    "primary_data_structure": "Linked List",
+    "primary_technique": "Two Pointers (switch-heads trick)",
+    "difficulty_signal": "Easy",
+    "review": {
+      "last_reviewed": "2026-11-07",
+      "next_due": "2026-11-14",
+      "rating": 3,
+      "review_count": 1
+    }
   }
 ]

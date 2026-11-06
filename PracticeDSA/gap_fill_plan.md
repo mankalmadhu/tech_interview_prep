@@ -49,7 +49,7 @@ per `.agents/rules/interview_tutor.md`.
 
 - One SCC / bridges / articulation-points problem
 - One reservoir-sampling problem (⬇️ niche, low signal outside data-heavy roles)
-- Linked-list intersection (Intersection of Two Linked Lists)
+- ✅ Linked-list intersection done (`intersection_of_two_linked_lists.py`, catalog #109)
 - Sparse table, Z-algorithm/suffix arrays, digit DP, network flow/bipartite
   matching, concurrency-coding problems — flagged ⬇️ lower priority, revisit
   only if time allows after everything else above is done
