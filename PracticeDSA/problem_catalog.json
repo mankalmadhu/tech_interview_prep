@@ -1390,5 +1390,18 @@
       "review_count": 1,
       "notes": "Next review: implement O(N) rolling-row space optimization (dropping the full O(M*N) dp table), similar to the technique used in an earlier DP problem."
     }
+  },
+  {
+    "file_path": "PracticeDSA/dp/dungeon_game.py",
+    "problem_name": "Dungeon Game",
+    "primary_data_structure": "2D Grid",
+    "primary_technique": "Dynamic Programming (2D Grid DP, backward fill)",
+    "difficulty_signal": "Hard",
+    "review": {
+      "last_reviewed": "2026-11-06",
+      "next_due": "2026-11-13",
+      "rating": 3,
+      "review_count": 1
+    }
   }
 ]
