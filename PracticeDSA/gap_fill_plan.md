@@ -43,8 +43,9 @@ per `.agents/rules/interview_tutor.md`.
 
 ## Currently queued (next up, in order)
 
-User opted to cover the previously-deprioritized items after all. Order:
-1. Reservoir Sampling
+User opted to cover the previously-deprioritized items after all.
+Progress:
+1. ✅ Reservoir Sampling — done (Linked List Random Node, LC 382), catalog #111
 2. Z-Algorithm (string matching / prefix-function family)
 3. Sparse Table (static range-query structure)
 4. Digit DP
