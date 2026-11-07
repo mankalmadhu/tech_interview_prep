@@ -43,22 +43,27 @@ per `.agents/rules/interview_tutor.md`.
 
 ## Currently queued (next up, in order)
 
-(none — queue cleared; see "remaining open items to revisit" below)
+User opted to cover the previously-deprioritized items after all. Order:
+1. Reservoir Sampling
+2. Z-Algorithm (string matching / prefix-function family)
+3. Sparse Table (static range-query structure)
+4. Digit DP
+5. Network flow / bipartite matching
+6. Concurrency-coding problems
 
 ## After the queue: remaining open items to revisit (not discarded)
 
-- One reservoir-sampling problem (⬇️ niche, low signal outside data-heavy roles)
-- Sparse table, Z-algorithm/suffix arrays, digit DP, network flow/bipartite
-  matching, concurrency-coding problems, SCC/articulation points — flagged ⬇️
-  lower priority, revisit only if time allows after everything else above is
-  done
+- SCC / articulation points beyond bridges — low marginal signal after
+  Critical Connections (same disc/low family), still deprioritized ⬇️
 
-## Gap-fill cycle: COMPLETE
+## Gap-fill cycle: original punch list COMPLETE; extended cycle in progress
 
 All originally agreed punch-list items are done: Tree DP (House Robber III),
 2D/grid DP (Minimum Path Sum, Dungeon Game), SCC/bridges (Critical
 Connections), linked-list intersection. Remaining items above are explicitly
-deprioritized. Next phase: System Design prep (see `SystemDesign/prep_plan.md`).
+deprioritized. Extended cycle (reservoir sampling, Z-algorithm, sparse
+table, digit DP, bipartite matching, concurrency-coding) is now in
+progress per user request to not skip these after all.
 
 ## Note on the "32" estimate
 
