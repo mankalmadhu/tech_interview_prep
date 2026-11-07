@@ -1416,5 +1416,18 @@
       "rating": 3,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/graphs/critical_connections.py",
+    "problem_name": "Critical Connections in a Network",
+    "primary_data_structure": "Graph",
+    "primary_technique": "Tarjan's Bridge-Finding Algorithm (DFS, disc/low)",
+    "difficulty_signal": "Hard",
+    "review": {
+      "last_reviewed": "2026-11-07",
+      "next_due": "2026-11-09",
+      "rating": 1,
+      "review_count": 1
+    }
   }
 ]

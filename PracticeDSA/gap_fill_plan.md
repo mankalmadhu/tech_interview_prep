@@ -29,7 +29,7 @@ per `.agents/rules/interview_tutor.md`.
 | 4 | Heap-based k-way merge and median-of-stream | ✅ | k-way merge (Merge K Sorted Lists); median-of-stream (`PracticeDSA/heaps/find_median_data_stream.py`) |
 | 5 | LRU/LFU cache and other design problems | ✅ | `PracticeDSA/cache/lru_cache.py`, `lfu_cache.py` |
 | 6 | Segment tree, Fenwick tree, sparse table, range-query | ⏳ | Segment + Fenwick done; **sparse table not done** ⬇️ |
-| 7 | SCC, bridges, articulation points, advanced graph algos | ⏳ | not started |
+| 7 | SCC, bridges, articulation points, advanced graph algos | ✅ | Critical Connections in a Network (`critical_connections.py`, catalog #110, Tarjan's bridges) done; **SCC, articulation points** ⬇️ (same disc/low family, lower marginal signal after bridges) |
 | 8 | Network flow, bipartite matching, weighted DAG shortest paths | ⏳ | not started ⬇️ (rare at this level unless role-specific) |
 | 9 | Bellman-Ford and Floyd-Warshall | ✅ | done |
 | 10 | Advanced string algos: KMP, Z-algorithm, Rabin-Karp, suffix arrays, rolling hash | ⏳ | KMP + Rabin-Karp done; **Z-algorithm, suffix arrays not done** ⬇️ |
@@ -38,7 +38,7 @@ per `.agents/rules/interview_tutor.md`.
 | 13 | Advanced monotonic deque / sliding-window maximum | ✅ | Sliding Window Maximum, in `stacks/` |
 | 14 | Prefix-tree autocomplete / word dictionaries | ✅ | Trie, Word Search II, Longest Word in Dictionary |
 | 15 | Reservoir sampling, randomized quickselect, probabilistic DS | 🔄 | quickselect ✅ (`PracticeDSA/search_n_sort/kth_smallest_elem.py`); **reservoir sampling / probabilistic DS still open** ⬇️ (niche, low interview signal outside data-heavy roles) |
-| 16 | Circular linked lists, doubly linked lists, skip lists, linked-list intersection/reordering | ✅ | Copy List with Random Pointer (`copy_list_with_random_pointer.py`, catalog #104), Reorder List (`reorder_list.py`, catalog #105) done; **circular LL, skip list, linked-list intersection still open** (see remaining items) |
+| 16 | Circular linked lists, doubly linked lists, skip lists, linked-list intersection/reordering | ✅ | Copy List with Random Pointer (`copy_list_with_random_pointer.py`, catalog #104), Reorder List (`reorder_list.py`, catalog #105), Intersection of Two Linked Lists (`intersection_of_two_linked_lists.py`, catalog #109) done; **circular LL, skip list** ⬇️ (niche beyond what's covered) |
 | 17 | Concurrency, threading, rate limiting, system-design-oriented coding problems | ⏳ | not started ⬇️ (overlaps with System Design track — may be better covered there, e.g. Rate Limiter is in the system-design plan already) |
 
 ## Currently queued (next up, in order)
@@ -47,12 +47,18 @@ per `.agents/rules/interview_tutor.md`.
 
 ## After the queue: remaining open items to revisit (not discarded)
 
-- One SCC / bridges / articulation-points problem
 - One reservoir-sampling problem (⬇️ niche, low signal outside data-heavy roles)
-- ✅ Linked-list intersection done (`intersection_of_two_linked_lists.py`, catalog #109)
 - Sparse table, Z-algorithm/suffix arrays, digit DP, network flow/bipartite
-  matching, concurrency-coding problems — flagged ⬇️ lower priority, revisit
-  only if time allows after everything else above is done
+  matching, concurrency-coding problems, SCC/articulation points — flagged ⬇️
+  lower priority, revisit only if time allows after everything else above is
+  done
+
+## Gap-fill cycle: COMPLETE
+
+All originally agreed punch-list items are done: Tree DP (House Robber III),
+2D/grid DP (Minimum Path Sum, Dungeon Game), SCC/bridges (Critical
+Connections), linked-list intersection. Remaining items above are explicitly
+deprioritized. Next phase: System Design prep (see `SystemDesign/prep_plan.md`).
 
 ## Note on the "32" estimate
 
