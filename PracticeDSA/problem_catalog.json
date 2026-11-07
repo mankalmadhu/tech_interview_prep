@@ -1442,5 +1442,18 @@
       "rating": 3,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/strings/z_algorithm.py",
+    "problem_name": "Z-Algorithm (+ pattern matching via z_search)",
+    "primary_data_structure": "String",
+    "primary_technique": "Z-Algorithm ([L,R] window, amortized O(N))",
+    "difficulty_signal": "Hard",
+    "review": {
+      "last_reviewed": "2026-11-07",
+      "next_due": "2026-11-09",
+      "rating": 1,
+      "review_count": 1
+    }
   }
 ]

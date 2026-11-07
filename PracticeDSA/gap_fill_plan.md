@@ -46,7 +46,7 @@ per `.agents/rules/interview_tutor.md`.
 User opted to cover the previously-deprioritized items after all.
 Progress:
 1. ✅ Reservoir Sampling — done (Linked List Random Node, LC 382), catalog #111
-2. Z-Algorithm (string matching / prefix-function family)
+2. ✅ Z-Algorithm — done ([L,R] window technique + z_search), catalog #112
 3. Sparse Table (static range-query structure)
 4. Digit DP
 5. Network flow / bipartite matching
