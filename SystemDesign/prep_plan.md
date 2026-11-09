@@ -26,7 +26,7 @@ a self-rating, so nothing has to be re-derived from scratch later.
 | 2 | Classic warm-up problem — Design a URL Shortener | ✅ | `url_shortener.md` (requirements, capacity estimation, API design, architecture, short-code-generation deep dive) |
 | — | (Unplanned addition) Caching deep-dive — staleness/latency trade-offs, consistency strategies, dual-write problem, TTL, LRU/LFU eviction trade-offs | ✅ | `caching_deep_dive.md` (added alongside the LRU Cache DSA implementation) |
 | 3 | FinSync deep-dive as signature case study — **exhaustive, multi-session scope** per explicit user request: architecture, code organization/SOLID principles, HTTP framework choices, rate limiter, circuit breaker, RDS sizing, cache IOPS, Grafana/Prometheus observability, Kafka provisioning/choke points, Redis, retry strategies | 🔄 | `finsync_deep_dive.md` — ongoing, not a single-day slot; revisit across many future sessions |
-| 4 | Payments/idempotency/Saga-vs-2PC | ⏳ | not started |
+| 4 | Payments/idempotency/Saga-vs-2PC | ✅ | done — see `payments_saga_deep_dive.md` |
 | 5 | Breadth question outside fintech (e.g. a non-financial large-scale system) | ⏳ | not started |
 | 6 | Distributed systems internals (Raft/Paxos, multi-region) | ⏳ | not started |
 | 7 | Mock interview + leadership/STAR narrative prep | ⏳ | not started |
