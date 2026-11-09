@@ -37,6 +37,12 @@ a self-rating, so nothing has to be re-derived from scratch later.
   infra team (raised during the Day 1 CAP/PACELC discussion — user
   didn't know the real answer at the time).
 
+- Day 6 (distributed systems internals: Raft/Paxos, multi-region) should
+  be paired with FinSync's own infra topics (RDS sizing, cache IOPS,
+  Grafana/Prometheus, Kafka provisioning/choke points, Redis, retries —
+  the remaining FinSync deep-dive scope) rather than done in isolation,
+  since the concepts reinforce each other. Planned for a later session.
+
 ## Separate, parallel track (explicitly distinct from the above)
 
 - **Go best-practices narrative-building**: reviewing Go
