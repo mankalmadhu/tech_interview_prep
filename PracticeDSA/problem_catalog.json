@@ -1455,5 +1455,18 @@
       "rating": 1,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/trees/sparse_table.py",
+    "problem_name": "Sparse Table (Range Minimum Query, static array)",
+    "primary_data_structure": "Array / Range-Query Table",
+    "primary_technique": "Sparse Table (power-of-2 overlapping ranges)",
+    "difficulty_signal": "Hard",
+    "review": {
+      "last_reviewed": "2026-11-09",
+      "next_due": "2026-11-11",
+      "rating": 1,
+      "review_count": 1
+    }
   }
 ]

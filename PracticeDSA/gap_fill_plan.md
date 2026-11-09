@@ -47,7 +47,7 @@ User opted to cover the previously-deprioritized items after all.
 Progress:
 1. ✅ Reservoir Sampling — done (Linked List Random Node, LC 382), catalog #111
 2. ✅ Z-Algorithm — done ([L,R] window technique + z_search), catalog #112
-3. Sparse Table (static range-query structure)
+3. ✅ Sparse Table — done (RMQ via power-of-2 overlapping ranges), catalog #113
 4. Digit DP
 5. Network flow / bipartite matching
 6. Concurrency-coding problems
