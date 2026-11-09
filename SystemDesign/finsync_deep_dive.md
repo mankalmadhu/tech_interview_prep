@@ -101,3 +101,57 @@ baked into the storage layer.
 idempotency mechanism, and error-classification architecture all connected
 correctly)
 **Date**: 2026-10-08
+
+---
+
+### Q3: How is FinSync's codebase organized (layers/packages), and where do SOLID principles actually show up in that structure — not as abstract theory, but as a concrete design decision you made?
+
+**A (refined)**: Layered architecture:
+
+- **`handler`** (entry layer): API handlers, Kafka consumers, schedulers.
+  Each handler typically maps to one usecase (rarely more than one, when
+  handlers are closely functionally related).
+- **`usecase`** layer: business logic, one layer below handlers.
+- **Leaf layers**: `repository` (DB, Redis, S3 implementations) and
+  `outbound` (async message/event publishing — Kafka today, but designed
+  to work with any queue or API). Both are near-leaf: they take a DTO
+  from the usecase (via an interface call) and work with their own
+  specific dependency (MySQL, Kafka, S3, etc.) in isolation.
+- **`dao`/`dto`** package: shared structs used across layers.
+- **Composition root**: `server.go` wires up all dependencies at startup
+  into a global key-value map, keyed so each dependency is registered
+  exactly once — an idempotent container shared across flows that need
+  the same dependency.
+- Handlers and usecases depend on **interfaces**, not concrete classes
+  (Dependency Inversion); each layer is independently unit-testable.
+
+**SOLID mapping**:
+- **S**: each layer has one specific responsibility (handler = entry/
+  routing, usecase = business logic, repository/outbound = one specific
+  external dependency each).
+- **O**: changes within one layer/module don't require touching others —
+  extend without modifying.
+- **I**: dependencies expose small, specific interfaces (e.g. a specific
+  DB repo interface, a specific Redis wrapper interface), not one large
+  catch-all interface.
+- **D**: handlers/usecases depend on interfaces, concrete implementations
+  injected at startup via `server.go`'s dependency map.
+- **L** (follow-up, initially couldn't produce an example): the clearest
+  proof-point is that unit tests substitute **mock implementations** for
+  real repository/outbound interfaces with **zero usecase-code changes**
+  — the mock honors the same behavioral contract (same error types, same
+  return semantics), not just the same method signature. That substitutability
+  *is* LSP holding. Conversely, a concrete **risk** was identified: the
+  `outbound` interface is designed to support swapping delivery mechanisms
+  (Kafka today, could be a different queue/API later) — if a future
+  implementation changed the delivery guarantee (e.g., at-least-once →
+  at-most-once) while keeping the same method signature, that would
+  silently violate LSP for consumers built assuming idempotent-redelivery
+  semantics. Interfaces need to document/enforce behavioral contracts
+  (not just signatures) for substitution to stay safe.
+
+**Rating**: 4/5 (thorough real-world architecture answer covering S/O/I/D
+immediately; L required a follow-up nudge but landed cleanly once
+grounded in the "tests substitute mocks with zero usecase changes"
+framing)
+**Date**: 2026-11-09
