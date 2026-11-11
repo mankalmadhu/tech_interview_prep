@@ -155,3 +155,69 @@ immediately; L required a follow-up nudge but landed cleanly once
 grounded in the "tests substitute mocks with zero usecase changes"
 framing)
 **Date**: 2026-11-09
+
+---
+
+### Q4: What HTTP framework does FinSync use, and what drove that choice?
+
+**A (refined, grounded by reading `fin-sync/server/serve.go` and vendored
+Servus v2 source)**: Servus v2 is an **org-standard** internal framework
+(not a per-service choice) — every microservice bootstraps via it.
+Verified in code:
+
+- **Underlying router**: built on `julienschmidt/httprouter` (lightweight,
+  radix-tree route matching) — not Gin/Echo. Servus adds the "batteries"
+  itself via a middleware stack.
+- **`v2.Default()`'s middleware stack** (automatic for every service):
+  panic recovery, gzip compression, pprof on a separate port (`:8089`),
+  statsd metrics, distributed tracing, structured logging, context-
+  cancellation propagation, and a **default 7-second per-request timeout**.
+  FinSync's routes (`finsync.routes.go`) don't override this per-endpoint,
+  so all endpoints inherit the 7s default.
+- **Timeout mechanism nuance**: implemented via a goroutine + `select` —
+  the handler runs in a goroutine; if the timeout fires first, the client
+  gets a `503` immediately, but the handler's goroutine **is not actually
+  killed** — it keeps running server-side unless the handler itself
+  respects `ctx.Done()`. This creates a real race for write-heavy
+  endpoints: the DB commit could complete a moment after the deadline
+  check already returned a timeout response to the client.
+
+**Follow-up: risk analysis grounded in the actual posting-batch handler**
+(`finsync_create_posting_instruction_batch_async.handler.go`): traced
+the code and found the synchronous API handler for posting batches
+(`CreatePostingInstructionBatchAsync` -> `EnqueuePostingRequest`) only
+validates the request and calls `RequestProducer.Produce` (a Kafka
+produce call) — **no DB write happens in this synchronous path at all**.
+The actual balance posting happens later in `HandleAsyncPostingConsumer`,
+fully decoupled from the HTTP timeout window. This massively narrows the
+"ambiguous commit after timeout" risk for this specific endpoint — it
+doesn't apply to the ledger write itself, only (in principle) to the
+Kafka produce call's own ack timing.
+
+**Follow-up: can a client-timeout-triggered retry be deduplicated?**
+`EnqueuePostingRequest` generates a **fresh UUID** for `batchID` via
+`uuid.NewString()` on every call — so a retry after a timeout produces a
+genuinely new, undeduplicatable batch at this layer. Verified this isn't
+mitigated by `req.ClientBatchID` either: the ledger architecturally
+**cannot** use it as a dedup key, because:
+1. It has no way to know the client's *intent* — a client may
+   legitimately reuse a `ClientBatchID` across genuinely different calls
+   (e.g. a defer-approve-then-commit workflow).
+2. More fundamentally, a ledger has no way to semantically distinguish
+   "duplicate posting" from "two genuinely separate, identical-looking
+   transfers between the same two accounts" — both look identical at
+   the data level. Deduplication based on *business intent* cannot live
+   in the ledger; it must be enforced upstream by the system initiating
+   the transaction (which owns the idempotency key/context). The ledger
+   only guarantees the idempotency it mechanically *can* detect — exact
+   infra-level redelivery of the same message, via the unique constraint
+   on `(account_id, txn_id)` covered in Q2 — a distinct concern from
+   client-level retries after an ambiguous timeout.
+   (Noted in passing: an `ErrBatchIDReused` sentinel exists in the
+   codebase, but it's for an unrelated orphan-batch-ID archival check,
+   not duplicate-posting detection.)
+
+**Rating**: 4/5 (strong architectural reasoning once grounded in actual
+code; correctly identified that idempotency/dedup is an upstream
+business-layer responsibility the ledger deliberately doesn't own)
+**Date**: 2026-11-11
