@@ -221,3 +221,78 @@ mitigated by `req.ClientBatchID` either: the ledger architecturally
 code; correctly identified that idempotency/dedup is an upstream
 business-layer responsibility the ledger deliberately doesn't own)
 **Date**: 2026-11-11
+
+---
+
+### Q5: Rate limiter and circuit breaker — how does FinSync actually use them?
+
+**A (refined, grounded by reading vendored Servus v2 source and the
+`retryengine` package)**:
+
+**Rate limiter**: Servus v2 provides `WithRateLimit(redisClient,
+headerKey, maxLimit, duration)` as an opt-in per-endpoint decorator — a
+**Redis-backed fixed-window counter** (`INCR` + `EXPIRE` pipelined, key =
+`ratelimit_{operation}_{headerKey}_{windowID}` where
+`windowID = now/windowSeconds`), rejecting with `429` once the count
+exceeds the limit within that window. **FinSync doesn't use this
+anywhere** — no rate limiting configured at the app level, in code or
+config. Rationale: FinSync is not public-facing, it's last in the
+microservice call chain (traffic already regulated/validated upstream),
+so volumetric abuse protection isn't the primary threat model. Since
+it's an opt-in framework decorator, enabling it later is a config/code
+change, not a redesign.
+(Side note, interview talking point: fixed-window counters have a known
+edge-burst problem — up to 2x the limit can pass right at a window
+boundary — unlike sliding-window or token-bucket algorithms.)
+
+**Circuit breaker**: also not wired in at the FinSync app level (checked
+code; no usage found). Instead, FinSync relies on a purpose-built
+**`retryengine`** package for Kafka consumers:
+- `RetryStrategy` has two modes: `BlockingWaitStrategy` (sleeps in the
+  consumer thread, returns a retryable error so the message isn't
+  committed) and `KafkaRepublishStrategy` (publishes to a separate retry
+  topic and commits the original offset, so retries happen
+  asynchronously without blocking the main partition).
+- Config: `MaxRetries`, `InitialBackoffMs`/`MaxBackoffMs` (backoff),
+  `TTLMs` for retry state, Redis-backed retry state storage.
+- On exceeding `MaxRetries`, the message is published to a **DLQ**
+  (`publishToDLQ`) if configured, rather than dropped or retried
+  forever.
+
+**Follow-up: is retry+DLQ "acting as" a circuit breaker/rate limiter?**
+Initially proposed this framing; refined to: these are three genuinely
+distinct resilience patterns solving different problems —
+- *Retry+backoff+DLQ*: per-message **durability** (don't lose the
+  message; eventually park it aside for separate handling).
+- *Circuit breaker*: dependency **health** protection (stop sending
+  *any* traffic, even brand-new messages, to a failing dependency during
+  a cooldown window, to avoid wasting resources on calls known to fail).
+- *Rate limiter*: caps **volume** regardless of downstream health.
+If the DB were actually down, each new incoming Kafka message would
+still make its first attempt (fail, back off, retry) rather than
+short-circuiting immediately like a tripped breaker would — so retry+DLQ
+does not substitute for a circuit breaker. (A circuit breaker may exist
+at the RDS/connection-pool/proxy level per deploy config, which couldn't
+be verified from this codebase — a separate, complementary mechanism if
+it exists.)
+
+**Follow-up: why is a circuit breaker less critical here than in a
+synchronous service-to-service chain?** A circuit breaker mainly guards
+against **thread/connection-pool exhaustion cascading upstream** — in a
+synchronous chain, each caller blocks a thread waiting on a slow/failing
+dependency, and enough pile-up can exhaust the *calling* service's own
+resources (cascading failure). In FinSync, there's no synchronous caller
+waiting — the HTTP handler already returned (enqueued to Kafka and
+responded) before any DB work happens, so a struggling DB shows up as
+**growing consumer lag**, not caller thread pile-up. Combined with a
+bounded number of concurrent consumers, the blast radius of hammering a
+failing dependency is naturally capped by consumer concurrency, not
+caller pile-up — the exact failure mode circuit breakers exist to
+prevent.
+
+**Rating**: 4/5 (good instinct to connect retry/DLQ to resilience
+patterns broadly; needed refinement to correctly separate retry/DLQ,
+circuit breaker, and rate limiter as three distinct concerns rather than
+substitutes for each other; strong final answer on why async/Kafka
+architecture reduces circuit-breaker criticality)
+**Date**: 2026-11-11
