@@ -557,5 +557,61 @@ control). Metrics are also dual-shipped to CloudWatch in parallel.
 **Honest limitation (unchanged)**: actual Grafana dashboards/alert rules are not in
 this repo — likely centrally managed elsewhere.
 
-**Rating**: pending — see follow-up
+**Follow-up (why fan out one `Record()` call to both a log line AND a metric
+instead of separate instrumentation calls)**: user's hypothesis (initially framed as
+"just my imagination") was confirmed verbatim against the actual code. The metric
+path's data structure deliberately excludes dynamic/high-cardinality fields:
+```go
+// SpanSinkData is what every span reports; flow-specific metrics live in spanMetrics.
+type SpanSinkData struct {
+	FlowName    string
+	TracerBlock string
+	DurationMs  float64
+	ErrorType   string
+}
+```
+No `TrackingID`/`BatchID` field exists here — a **type-level cardinality guardrail**,
+not just convention. The full `tags map[string]string` (which does contain
+`TagTrackingID`/`TagBatchID`) only flows to the **log emitter**
+(`tracerLogEmitter.Emit`/`FlushTrace`, unfiltered) for OpenSearch-style point lookup
+and correlation (e.g. finding the slowest PIB batches); the **metric emitter**
+(`StatsdMetricsLogger.LogMetrics`) reduces everything to this narrow fixed-field
+struct before ever touching a statsd tag, so a dynamic ID cannot leak into a metric
+tag even by accident — there's no field to put it in. Same underlying event, two
+different dimensional needs (point-instance lookup vs bounded-cardinality trend
+aggregation), enforced structurally by one shared call site rather than by convention.
+
+**Follow-up (why tag errors with `TagErrorType` — Transient vs Logic — instead of a
+generic error flag)**: user's hypothesis (proportionality between transient errors and
+retry/DLQ metrics; logic errors need immediate attention) confirmed verbatim against
+the actual constant definitions:
+```go
+ErrTypeTransient = "transient" // db, kafka, outbound api — typically retryable
+ErrTypeLogic     = "logic"     // validation, wrong status, not found — non-retryable
+```
+Dashboards can correlate `transient_error_rate` with `retry_count`/`max_retries_count`
+to confirm the retry mechanism is absorbing failures as designed (if transient errors
+spike without a matching retry response, the retry wiring itself is broken); logic
+errors are a code/data correctness problem retrying can never fix, deserving immediate
+paging rather than being absorbed silently. Without this split, a single generic
+"error rate" metric would conflate self-healing noise with real bugs.
+
+**Follow-up (why `observer_type: histogram` default, not gauge or summary)**: a gauge
+is semantically wrong (single replaceable "current value," no mechanism to retain a
+distribution of many per-second observations). Summary vs histogram is about
+**cross-instance aggregability**, not "specificity" — a summary computes quantiles
+client-side per pod, and precomputed quantiles from multiple instances cannot be
+mathematically combined (no way to average pod A's p99 and pod B's p99 into an
+accurate service-wide p99). A histogram reports raw bucket counts per instance, which
+Prometheus can sum across all instances server-side and then compute one accurate
+cluster-wide percentile via `histogram_quantile()`. Concretely for FinSync
+(`minReplicas=maxReplicas=10` from Q6): a summary would give 10 separate,
+non-combinable p99s; a histogram gives one true service-wide p99 across all 10 pods —
+almost always the number that actually matters on a dashboard.
+
+**Rating**: 4/5 (strong independent reasoning on all three follow-ups, each
+self-described as "imagination"/hypothesis but verified to match the actual code
+almost exactly — log/metric dimensional separation, cardinality-guardrail-by-
+construction, transient/logic error classification tied to retry proportionality, and
+histogram's cross-instance aggregability advantage over summary)
 **Date**: 2026-11-12
