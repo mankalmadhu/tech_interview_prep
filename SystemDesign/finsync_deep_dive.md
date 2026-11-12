@@ -474,3 +474,88 @@ own correction on context-propagation was the most valuable contribution this ro
 replacing an overstated generic Go risk with an empirically-grounded, more precise
 understanding)
 **Date**: 2026-11-12
+
+### Q8: Observability — how does FinSync actually emit metrics/logs? (StatsD emitters vs the real tracer/telemetry library)
+
+**Grounded in**: `fin-sync/storage/metrics/*.go` (emitter layer), `fin-sync/server/serve.go`
+(`registerMetricsClient`, `tracer.pib`/`tracer.account` wiring),
+`vendor/.../ledger/tracer/flow_tracer.go`, `vendor/.../ledger/telemetry/telemetry.go`,
+`vendor/.../ledger/telemetry/statsdlogger/event_flow_metrics.go`,
+`vendor/.../dakota/servus/v2/application.go` (`GetStatsD`),
+`backend-deploy/helm/fin-sync/values.prd.yaml` (`statsdExporter` block).
+
+**Important correction — initial answer was wrong about which pipeline is live.**
+Originally presented the `storage/metrics` emitter layer (`UsecaseEmitter`,
+`GRPCEmitter`, `ProducerEmitter`, `ConsumerEmitter`, `RepositoryEmitter`, all wrapping
+a shared `Emitter`/`statsd.Client`) as FinSync's active metrics path. **This is
+vestigial/dead code**: `registerMetricsClient()` in `serve.go` hardcodes
+```go
+mustRegisterIfAbsent(app, "metrics.Client", func() interface{} {
+    return statsd.NewNoop()
+})
+```
+— every `Duration`/`Count`/`Gauge` call through this emitter layer is silently
+discarded, even though the emitters themselves are real code wired into real
+usecases/handlers/repositories. Flagged directly by the user, who correctly identified
+this from working in the codebase rather than from reading it fresh.
+
+**The actual live observability path — a `tracer`/`telemetry` library, used
+pervasively (40+ files across usecases, handlers, schedulers)**:
+```go
+// serve.go — real wiring, one tracer instance per business flow
+mustRegisterIfAbsent(app, "tracer.pib", func() interface{} {
+    return ledgertracer.NewLogTracer("fin-sync-tracer", ledgertracer.FlowPIB, app.GetStatsD())
+})
+```
+`app.GetStatsD()` is Servus's own framework-managed statsd client (`application.go`) —
+genuinely live, not a noop. Injected into usecases via DI:
+```go
+Tracer tracer.ITracer `inject:"tracer.pib"`
+...
+tags := tracer.SpanTags{}
+tags[tracer.TagError] = err.Error()
+tags[tracer.TagErrorType] = tracer.ErrTypeTransient   // vs ErrTypeLogic
+tags[tracer.TagTrackingID] = trackingID
+tags[tracer.TagBatchID] = dtoReq.BatchID
+```
+
+**Key structural detail — one `Record()` call fans out to two emitters at once**:
+```go
+telemetry.New(flowName,
+    telemetry.WithTracer(serviceName),                       // structured log emitter
+    telemetry.WithStatsdMetrics(statsdClient, serviceName),  // real statsd metric emitter
+)
+```
+Every traced "block" in business logic (via `FlushTrace(ctx, block, tags, startTime)`)
+produces a structured log line AND a statsd metric from one call site — tighter
+log/metric coupling than the generic per-layer emitter pattern initially described.
+
+**Dedicated event-flow metrics for streaming/retry/DLQ
+(`statsdlogger/event_flow_metrics.go`)** — directly relevant to Q5/Q7's retry+DLQ
+discussion, with named semantic outcomes (far more precise than the dead emitter
+layer's generic `retry_count`/`dlq_sent_count`):
+```go
+OutcomeSuccess, OutcomeRetrying, OutcomeMaxRetriesExceeded, OutcomeNonRetryableError
+DLQOutcomePublished, DLQOutcomeNoProducer, DLQOutcomeNoPayload, DLQOutcomePublishFailed
+```
+plus stream latency, retry attempt count, and duplicate-detection tags.
+
+**StatsD → Prometheus bridge (this part of the original answer held up)**:
+```
+statsdExporter: udpPort 9125, tcpPort 9125
+mappingConfig: defaults: { observer_type: histogram }
+mappingConfigEnv mappings: [{ match: "gostatsd.klient.circuit.*", action: drop }, ...]
+enableCloudwatchRelay: true
+```
+StatsD is fire-and-forget UDP (app doesn't block on acks); a `statsd_exporter` sidecar
+receives it and re-exposes Prometheus-scrapeable metrics, translating names/tags per
+the mapping config. `observer_type: histogram` as default means StatsD timers become
+Prometheus histograms (percentile queries in Grafana, not just averages). The mapping
+config explicitly drops a library's internal circuit-breaker chatter (cardinality/cost
+control). Metrics are also dual-shipped to CloudWatch in parallel.
+
+**Honest limitation (unchanged)**: actual Grafana dashboards/alert rules are not in
+this repo — likely centrally managed elsewhere.
+
+**Rating**: pending — see follow-up
+**Date**: 2026-11-12
