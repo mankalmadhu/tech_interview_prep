@@ -395,3 +395,82 @@ resilience-layering distinctions, and timeout nesting; several terminology preci
 gaps flagged for drilling: "volume" vs "instance", "cluster" vs "instance" language for
 standard RDS Multi-AZ, and IOPS-vs-bandwidth unit conversion)
 **Date**: 2026-11-12
+
+### Q7: Goroutine-per-request mechanics, context propagation, and choke points/failure propagation under sustained load
+
+**Grounded in**: `vendor/.../servus/v2/timeout.go` (re-examined).
+
+**Goroutine layering (two distinct layers, easy to conflate)**:
+- Layer 1: Go's stdlib `net/http` already runs every incoming request in its own
+  goroutine — baseline behavior for any Go HTTP server, not Servus-specific.
+- Layer 2: Servus's timeout middleware spawns an *additional* child goroutine to run
+  the handler chain (`go func() { resp, err := next(ctxWithTimeout, req); ... }()`),
+  so the outer (Layer-1) goroutine can `select` between the handler finishing and the
+  timeout context firing, returning a 503 immediately without waiting for the handler.
+
+**No explicit "goroutine limit" exists** — goroutines are cheap and Go has no built-in
+cap; `GOMAXPROCS` only limits parallel CPU scheduling, not goroutine count. The real
+ceiling for FinSync specifically is the **pod's memory limit**
+(`resources.limits.memory: 256Mi` from `values.prd.yaml`, matched by the request — no
+slack). Failure chain: slow DB → timeout fires → child goroutine from Layer 2 keeps
+running past the point the client got a 503 → if sustained, accumulating goroutine
+memory → pod hits 256Mi → Kubernetes OOMKills it → with `minReplicas=maxReplicas=10`
+fixed (no autoscaling cushion), a restart just loses that pod's in-flight capacity
+momentarily.
+
+**Correction (important, raised by direct observation, not theory)**: initially
+over-generalized the "orphaned goroutine runs forever" framing as if automatic for
+FinSync. Corrected: this risk is *conditional* — it only materializes for operations
+that don't honor `ctx.Done()` (raw CPU-bound loops, non-context-aware SDK calls,
+unguarded `time.Sleep`). FinSync's actual DB-call path uses `database/sql`'s
+context-aware `QueryContext`/`ExecContext`, which **does** watch `ctx.Done()` and
+aborts promptly on cancellation — confirmed empirically by observed
+`context.Canceled`/`context.DeadlineExceeded` errors surfacing from the DB layer in
+practice. So the Layer-2 child goroutine in FinSync's real DB-call path doesn't run
+indefinitely; it runs for a short additional window until the driver notices
+cancellation and unwinds, not "forever."
+
+**Capstone: choke points and failure propagation under sustained request volume**
+(full request journey, stage by stage):
+1. **HTTP ingress (sync path)**: pod `cpu: 400m` limit × 10 fixed pods, no app-level
+   rate limiter (Q5). Handler itself is cheap (validate + Kafka `Produce()`, no sync
+   DB write — Q4), so this stage degrades as latency, not hard failure — **except**
+   the Kafka `Produce()` call itself, which is the one place sustained overload could
+   propagate synchronously back to the HTTP client if the producer/broker backs up.
+2. **Kafka topic → consumers — the architectural firewall**: because the write path
+   is async, DB-side struggle does **not** propagate to HTTP clients in real time;
+   clients keep getting fast 2xx responses as long as Kafka itself is healthy. The
+   visible symptom is **growing consumer lag**, bounded by consumer concurrency
+   (Q5's finding), not caller thread pile-up.
+3. **Hot-key serialization (ties to Q1)**: FinSync serializes writes per account to
+   prevent double-processing races. This is an inherent sequential bottleneck that
+   **horizontal scaling cannot relieve** — a single account with disproportionate
+   transaction volume bottlenecks regardless of consumer/pod/DB-connection count. A
+   design invariant trading throughput for correctness, not an infra limit.
+4. **DB layer (Q6)**: connection pool at 500/~1,365 used — headroom, but a secondary
+   surge (retries, other services) eats into it. If DB latency exceeds the circuit
+   breaker's threshold (`masterCB timeoutInMs: 5000`, Hystrix-style error%/volume%
+   trip conditions), it trips and **fails fast** rather than letting calls queue
+   indefinitely — without this, a slow DB could hold all 500 connections hostage on
+   hung calls, turning a *localized* slowdown into *total* pool exhaustion affecting
+   even unrelated, non-hot-key writes.
+5. **Containment — retry + DLQ (Q5)**: on failure, `retryengine` retries with
+   backoff; once `MaxRetries` is exhausted, the message goes to a DLQ. With
+   `KafkaRepublishStrategy`, the original offset is committed and the message
+   republished to a retry topic — the partition keeps moving instead of stalling
+   behind one bad/slow message. (`BlockingWaitStrategy` would instead sleep the
+   consumer in-place without committing, amplifying the choke point by stalling the
+   whole pipeline on each retry wait — a real tradeoff between the two strategies
+   worth naming explicitly.)
+
+**One-sentence compression**: sustained overload doesn't cascade to clients because
+the write path is async — it shows up as consumer lag, contained first by per-account
+serialization (which can itself become the real bottleneck on a hot key), then by the
+DB circuit breaker (prevents connection-pool exhaustion from a slow DB), then by
+retry+DLQ (prevents one bad message from blocking a whole partition).
+
+**Rating**: 5/5 (accepted as-is — capstone synthesis across Q1, Q4, Q5, Q6; user's
+own correction on context-propagation was the most valuable contribution this round,
+replacing an overstated generic Go risk with an empirically-grounded, more precise
+understanding)
+**Date**: 2026-11-12
