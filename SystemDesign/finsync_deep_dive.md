@@ -296,3 +296,102 @@ circuit breaker, and rate limiter as three distinct concerns rather than
 substitutes for each other; strong final answer on why async/Kafka
 architecture reduces circuit-breaker criticality)
 **Date**: 2026-11-11
+
+### Q6: RDS sizing — connection pooling, Multi-AZ vs read replicas, storage/IOPS, and resilience layering
+
+**Grounded in**: `fin-sync/storage/repositories/transaction_manager.go` (`NewDBPool`),
+`fin-sync/config_files/service-conf.json` (local), `backend-deploy/helm/fin-sync/{config.prd.json,values.prd.yaml}`
+(prod config), `bersama-infra/stacks/backend/190-ledger-fin-sync/{rds.tf,prd.tfvars}` (Terraform).
+
+**Real prod values found:**
+```
+instance_class    = db.m6g.xlarge (Graviton2, ~4 vCPU / 16GB RAM)
+engine            = mysql 8.4.9
+multi_az          = true
+enable_replica    = false   (MYSQL_HOST_REPLICA points at the same host as MYSQL_HOST — no real replica)
+storage_type      = gp3
+allocated_storage = 500GB (max_allocated_storage = 5000GB, storage autoscaling)
+provisioned_iops  = 12000
+app pool          = maxOpen 50 / maxIdle 25 / connMaxLifetime 1800s, ×10 pods (minReplicas=maxReplicas=10, fixed)
+masterCB/slaveCB  = timeoutInMs 5000 (prod; 1000 in local config)
+HTTP timeout      = 7s (from Q4)
+```
+
+**Core architectural finding**: Multi-AZ (HA, synchronous standby, DNS-based failover on
+primary death) and read replicas (async, eventually-consistent, for read-scaling) are
+two *different* RDS features, easy to conflate. FinSync has Multi-AZ but deliberately
+no read replica — a correct call for a ledger: reads like "account details" (rarely
+changes) or "balance at a point-in-time snapshot" (not live) could safely use a
+replica, but a *live pre-transaction balance check* cannot tolerate replica lag, so the
+win is marginal until read volume genuinely grows. Standard RDS MySQL Multi-AZ is one
+primary + one non-readable standby instance (not a distributed cluster like Aurora,
+which replicates 6 ways across 3 AZs with a 4/6 write quorum — tolerates a full AZ loss
+with zero data loss; a full *regional* outage is the remaining gap, covered only by
+cross-region Global Database, not Multi-AZ).
+
+**Connection pool math**: `10 pods × maxOpen 50 = 500` concurrent connections possible
+from FinSync alone. RDS's default MySQL parameter-group formula is
+`max_connections = DBInstanceClassMemory / 12,582,880` — for 16GB RAM, ~1,365
+connections. The 12MB-per-connection figure is *not* per-connection idle cost (an idle
+connection is far cheaper); it's a conservative worst-case reservation for session
+buffers (`sort_buffer_size`, `join_buffer_size`, `tmp_table_size`, etc.) that could all
+be allocated at once if every connection ran a heavy query simultaneously — a safety
+ceiling, not a typical-case measurement. `minReplicas=maxReplicas=10` (fixed, no
+autoscaling) exists specifically to keep this connection budget predictable — nothing
+in the pool/RDS stack would stop an uncontrolled pod scale-out from exhausting
+`max_connections`.
+
+**Storage (gp3 vs gp2 vs io1/io2)**: gp3's key property is decoupling IOPS/throughput
+from volume size, with **no burst-credit bucket** (unlike gp2's `3 IOPS/GB` baseline +
+burst-credit model, which risks a hard performance cliff once credits deplete) — a flat
+guaranteed baseline regardless of size, ideal for a sustained write-heavy ledger
+workload. Concretely: FinSync's 500GB allocation would only earn `500 × 3 = 1,500`
+baseline IOPS under gp2's coupling rule — to reach 12,000 IOPS on gp2 would require
+provisioning ~4,000GB of storage never actually needed for data, just to unlock
+performance. `io1`/`io2` exist for workloads needing a higher IOPS-per-GB ratio or
+`io2`'s higher durability SLA than gp3 can economically provide — unnecessary here
+since 12,000 is well within gp3's range.
+
+**IOPS vs instance bandwidth (two independent ceilings)**: the volume's IOPS ceiling
+(an operation-count limit) and the instance's EBS bandwidth ceiling (a byte-throughput
+limit, since EBS is network-attached, not local disk) measure different units and must
+be converted to compare: `required throughput = IOPS × avg I/O size` (e.g. ~16KB
+InnoDB pages). Real achievable IOPS = whichever ceiling converts lower — `min` after
+unit conversion, not a direct min of two same-unit numbers.
+
+**Resilience layering (three distinct mechanisms, not redundant)**:
+- App-level circuit breaker (`masterCircuitBreaker`/`slaveCircuitBreaker`,
+  `timeoutInMs: 5000` in prod) protects the *caller* from a DB that's already
+  struggling (slow/erroring calls) — short-lived, partial degradation, reacts in
+  milliseconds, scoped to this app's calls only.
+- Multi-AZ protects against total instance death — reacts in ~1-2min, affects every
+  consumer of the DB tier, not just this app.
+- These sit at different layers/time-scales; neither substitutes for the other.
+- Timeout budget nesting: DB circuit breaker (5s) must be strictly less than the HTTP
+  handler timeout (7s) — the 2s remaining buffer covers parsing/business
+  logic/serialization, but is *not* enough room for an in-request retry of the DB call
+  itself (a single DB call near its 5s ceiling would consume nearly the whole budget),
+  which is why retries live outside the request lifecycle (async, per Q4) rather than
+  as an inline retry-and-respond.
+- Getting the nesting backwards (inner ≥ outer) would mean the DB call alone could
+  consume the entire HTTP timeout budget, guaranteeing a 503 on any merely-slow (not
+  even failed) DB call, with the handler goroutine still orphaned underneath (per Q4's
+  timeout-middleware finding).
+
+**Follow-up (Multi-AZ failover mechanics)**: on primary failure, RDS promotes the
+standby and updates the endpoint's DNS CNAME. In-flight queries on existing
+connections fail fast with a network-level error (connection reset/broken pipe) —
+a **retryable transient error**, not a business-rule rejection. `ConnMaxLifetime=30min`
+exists as a safety net for *idle* pooled connections that wouldn't otherwise detect
+anything changed (no query ran on them to surface the error) — bounds how long a
+"zombie" connection pointing at a dead backend can linger. The real risk isn't the
+error itself; it's retrying a write without knowing whether it already committed on
+the old primary microseconds before failover — the same duplicate-posting uncertainty
+as the Q4 timeout discussion, just a different trigger.
+
+**Rating**: 3/5 (strong architectural reasoning throughout — correctly reasoned about
+Multi-AZ vs replica tradeoffs, connection-pool math, gp3's burst-credit advantage,
+resilience-layering distinctions, and timeout nesting; several terminology precision
+gaps flagged for drilling: "volume" vs "instance", "cluster" vs "instance" language for
+standard RDS Multi-AZ, and IOPS-vs-bandwidth unit conversion)
+**Date**: 2026-11-12
