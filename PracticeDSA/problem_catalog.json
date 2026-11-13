@@ -1468,5 +1468,18 @@
       "rating": 1,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/graphs/bipartite_matching.py",
+    "problem_name": "Maximum Bipartite Matching",
+    "primary_data_structure": "Graph / Bipartite Adjacency Matrix",
+    "primary_technique": "Kuhn's Algorithm (DFS-based augmenting path)",
+    "difficulty_signal": "Hard",
+    "review": {
+      "last_reviewed": "2026-11-13",
+      "next_due": "2026-11-20",
+      "rating": 2,
+      "review_count": 1
+    }
   }
 ]

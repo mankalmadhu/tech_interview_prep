@@ -48,8 +48,9 @@ Progress:
 1. ✅ Reservoir Sampling — done (Linked List Random Node, LC 382), catalog #111
 2. ✅ Z-Algorithm — done ([L,R] window technique + z_search), catalog #112
 3. ✅ Sparse Table — done (RMQ via power-of-2 overlapping ranges), catalog #113
-4. Digit DP
-5. Network flow / bipartite matching
+4. Digit DP (kept in queue, not dropped — user wants to tackle it later)
+5. ✅ Bipartite Matching — done (Kuhn's algorithm, DFS augmenting path; recursion-error
+   debug on scoping the `visited` guard correctly), catalog #114
 6. Concurrency-coding problems
 
 ## After the queue: remaining open items to revisit (not discarded)
