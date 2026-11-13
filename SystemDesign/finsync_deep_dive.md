@@ -615,3 +615,94 @@ almost exactly — log/metric dimensional separation, cardinality-guardrail-by-
 construction, transient/logic error classification tied to retry proportionality, and
 histogram's cross-instance aggregability advantage over summary)
 **Date**: 2026-11-12
+
+### Q9: InnoDB buffer pool and redo log — how does DB caching actually relate to RDS IOPS, and what happens under high write load?
+
+**Context**: originally asked as "cache IOPS" — initially misread as a Redis/ElastiCache
+question (dead end: Redis in FinSync is `cache.t3.small`, Multi-AZ, used only for a
+`RelayLock` (SetNX+TTL distributed lock) and `RetryStateStore` for async
+posting/archival/balance-update consumers — **not** a read-through cache for DB rows,
+so there is no "cache reduces RDS IOPS" relationship via Redis at all). The real
+question was about the InnoDB **buffer pool** and its relationship to the RDS storage
+IOPS discussed in Q6.
+
+**Real config check**: `bersama-infra/.../190-ledger-fin-sync/prd.tfvars` sets no
+`rds_extra_parameter_group` — FinSync runs on AWS's **default** MySQL 8.4 family
+parameter group, with no custom buffer-pool or flush tuning.
+
+**Buffer pool ↔ IOPS relationship**: `innodb_buffer_pool` is an in-memory cache of
+data/index pages sitting between MySQL and the gp3 volume. Every page not found there
+is a physical disk read, consuming IOPS from the 12,000 provisioned budget (Q6). So
+buffer pool sizing is a lever on how much of that IOPS budget reads vs writes
+(redo log flush) consume.
+
+**Default sizing** (unmodified, so AWS's family-default formula applies):
+`innodb_buffer_pool_size = {DBInstanceClassMemory*3/4}` → for `db.m6g.xlarge` (16GiB
+RAM) ≈ 12GB buffer pool, leaving ~4GB for OS + per-connection buffers
+(`sort_buffer_size`/`join_buffer_size` × however many of the 500 potential app-side
+connections are active).
+
+**The gotcha**: MySQL's default `innodb_io_capacity=200` (HDD-era default,
+`innodb_io_capacity_max`~2000) throttles how aggressively InnoDB flushes dirty pages,
+regardless of the volume having 12,000 IOPS available — FinSync is likely leaving
+most of its provisioned IOPS unused during write-heavy flush periods, since nothing
+overrides this default.
+
+**High-load causal chain** (the actual failure mode):
+1. Write burst → dirty pages accumulate in the 12GB buffer pool faster than
+   `innodb_io_capacity=200` can flush them to gp3.
+2. Dirty pages are only reclaimable once flushed, so **checkpoint age**
+   (`write_head_LSN − checkpoint_LSN`) grows. **LSN** = Log Sequence Number, a
+   monotonically increasing byte-offset identifying every redo log entry.
+3. The redo log is a **fixed-size ring** (e.g. ~4GB across a few chained log files).
+   Space below checkpoint LSN is safe to overwrite (already durable in the real data
+   files); space above it is the *only* durable copy of not-yet-flushed changes —
+   overwriting it on wrap-around would mean losing crash-recovery data permanently.
+4. If flushing can't keep up, checkpoint LSN barely advances while the write head
+   races forward — checkpoint age approaches the ring's full capacity, leaving no
+   safe space left to log new changes.
+5. InnoDB is forced into **synchronous "furious flushing"**: it stops accepting new
+   writes and forcibly flushes the oldest dirty pages right now, just to advance
+   checkpoint LSN and free ring space.
+6. This is **instance-wide, not per-row**: there is one shared redo log stream for
+   the whole instance; space can only be reclaimed from the oldest end regardless of
+   which table/row a waiting transaction touches. Even an unrelated "quiet" row's
+   transaction stalls, because the shared ring itself is full.
+7. Simultaneously, a larger active working set under high concurrency increases
+   buffer-pool read misses, and those reads **compete for the same 12,000 IOPS
+   ceiling** as the flush writes — the busier the system, the sooner step 4–5 is
+   triggered. It's a feedback loop, not two independent effects.
+8. Net effect: a sudden, global latency spike (not a graceful degradation) → trips
+   the 5s DB circuit breaker from Q6 → propagates per the Q7 failure chain.
+
+**Redo log purpose (WAL)**: append-only sequential log recording every modification
+*before* it's applied to the real data page. Lets a transaction commit durably (log
+flushed) without waiting for the slower random-I/O page write — the page is flushed
+to its real location later, asynchronously. On crash, InnoDB replays the redo log
+from the last checkpoint to reconstruct state.
+
+**Operationally relevant points at a non-DBA staff/principal level**:
+- **Cold buffer pool after Multi-AZ failover** — ties directly to Q6: the failover
+  itself (DNS flip) is fast, but the new primary's buffer pool is empty, causing a
+  latency cliff until it rewarms from real traffic. RDS supports
+  `innodb_buffer_pool_dump_at_shutdown`/`load_at_startup` to mitigate this —
+  worth knowing it exists, not configuring it personally.
+- **Buffer pool hit ratio** (`1 − Innodb_buffer_pool_reads / Innodb_buffer_pool_read_requests`)
+  is the one metric worth watching as an early warning before a flush storm.
+- **Long-running/open transactions** pin their touched pages as dirty and block
+  checkpoint LSN from advancing — an app-level discipline issue (commit promptly),
+  not a DB tuning problem.
+- **The actionable fix**, if ever paged for this: raising `innodb_io_capacity`/
+  `innodb_io_capacity_max` closer to the actual provisioned IOPS (12,000) — a
+  one-line parameter-group change, though in practice handed to a DBA/platform team.
+- **Interview framing**: the causal chain (write burst → dirty page pileup →
+  checkpoint can't advance → log fills → forced flush stall → latency spike → trips
+  circuit breaker) is the signal to reason through; LSN/checkpoint internals
+  trivia is not what's being tested.
+
+**Rating**: 5/5 (correctly self-corrected the initial Redis/ElastiCache misdirection
+back to the real buffer-pool question; asked precise clarifying questions at each
+step — "what is a redo log," "what does LSN stand for," the ring/wrap-around
+mechanics — until the causal chain was fully internalized, then confirmed
+understanding cleanly)
+**Date**: 2026-11-13
