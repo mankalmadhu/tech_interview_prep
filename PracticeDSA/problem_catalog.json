@@ -1481,5 +1481,18 @@
       "rating": 2,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/concurrency/print_in_order.py",
+    "problem_name": "Print In Order",
+    "primary_data_structure": "Threading / Synchronization Primitives",
+    "primary_technique": "threading.Condition (wait/notify_all) with predicate flags",
+    "difficulty_signal": "Easy",
+    "review": {
+      "last_reviewed": "2026-11-13",
+      "next_due": "2026-11-20",
+      "rating": 2,
+      "review_count": 1
+    }
   }
 ]
