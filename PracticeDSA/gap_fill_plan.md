@@ -30,7 +30,7 @@ per `.agents/rules/interview_tutor.md`.
 | 5 | LRU/LFU cache and other design problems | ✅ | `PracticeDSA/cache/lru_cache.py`, `lfu_cache.py` |
 | 6 | Segment tree, Fenwick tree, sparse table, range-query | ⏳ | Segment + Fenwick done; **sparse table not done** ⬇️ |
 | 7 | SCC, bridges, articulation points, advanced graph algos | ✅ | Critical Connections in a Network (`critical_connections.py`, catalog #110, Tarjan's bridges) done; **SCC, articulation points** ⬇️ (same disc/low family, lower marginal signal after bridges) |
-| 8 | Network flow, bipartite matching, weighted DAG shortest paths | ⏳ | not started ⬇️ (rare at this level unless role-specific) |
+| 8 | Network flow, bipartite matching, weighted DAG shortest paths | ✅ | Bipartite Matching (`bipartite_matching.py`, catalog #114, Kuhn's algorithm) done; **network flow, weighted DAG shortest paths** ⬇️ (lower marginal signal given matching is the headline pattern here) |
 | 9 | Bellman-Ford and Floyd-Warshall | ✅ | done |
 | 10 | Advanced string algos: KMP, Z-algorithm, Rabin-Karp, suffix arrays, rolling hash | ⏳ | KMP + Rabin-Karp done; **Z-algorithm, suffix arrays not done** ⬇️ |
 | 11 | Interval DP, bitmask DP, digit DP, tree DP, DP optimizations | ✅ | Burst Balloons (`burst_balloons.py`, catalog #102), Partition to K Equal Sum Subsets (`partition_k_equal_sum_subsets.py`, catalog #103), House Robber III (`house_robber_iii.py`, catalog #106) done; **digit DP, DP optimizations** ⬇️ (digit DP competitive-programming pattern, rare in interviews) |
@@ -39,7 +39,7 @@ per `.agents/rules/interview_tutor.md`.
 | 14 | Prefix-tree autocomplete / word dictionaries | ✅ | Trie, Word Search II, Longest Word in Dictionary |
 | 15 | Reservoir sampling, randomized quickselect, probabilistic DS | 🔄 | quickselect ✅ (`PracticeDSA/search_n_sort/kth_smallest_elem.py`); **reservoir sampling / probabilistic DS still open** ⬇️ (niche, low interview signal outside data-heavy roles) |
 | 16 | Circular linked lists, doubly linked lists, skip lists, linked-list intersection/reordering | ✅ | Copy List with Random Pointer (`copy_list_with_random_pointer.py`, catalog #104), Reorder List (`reorder_list.py`, catalog #105), Intersection of Two Linked Lists (`intersection_of_two_linked_lists.py`, catalog #109) done; **circular LL, skip list** ⬇️ (niche beyond what's covered) |
-| 17 | Concurrency, threading, rate limiting, system-design-oriented coding problems | ⏳ | not started ⬇️ (overlaps with System Design track — may be better covered there, e.g. Rate Limiter is in the system-design plan already) |
+| 17 | Concurrency, threading, rate limiting, system-design-oriented coding problems | ✅ | Print In Order (catalog #115), Bounded-Buffer Producer-Consumer (catalog #116) done; rate limiter already covered in System Design track |
 
 ## Currently queued (next up, in order)
 
