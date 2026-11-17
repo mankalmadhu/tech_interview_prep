@@ -51,7 +51,9 @@ Progress:
 4. Digit DP (kept in queue, not dropped — user wants to tackle it later)
 5. ✅ Bipartite Matching — done (Kuhn's algorithm, DFS augmenting path; recursion-error
    debug on scoping the `visited` guard correctly), catalog #114
-6. Concurrency-coding problems
+6. ✅ Concurrency-coding — Print In Order (catalog #115) + Bounded-Buffer
+   Producer-Consumer (catalog #116) done; Digit DP remains the only item
+   still deferred by explicit user request
 
 ## After the queue: remaining open items to revisit (not discarded)
 
