@@ -33,7 +33,7 @@ per `.agents/rules/interview_tutor.md`.
 | 8 | Network flow, bipartite matching, weighted DAG shortest paths | ✅ | Bipartite Matching (`bipartite_matching.py`, catalog #114, Kuhn's algorithm) done; **network flow, weighted DAG shortest paths** ⬇️ (lower marginal signal given matching is the headline pattern here) |
 | 9 | Bellman-Ford and Floyd-Warshall | ✅ | done |
 | 10 | Advanced string algos: KMP, Z-algorithm, Rabin-Karp, suffix arrays, rolling hash | ⏳ | KMP + Rabin-Karp done; **Z-algorithm, suffix arrays not done** ⬇️ |
-| 11 | Interval DP, bitmask DP, digit DP, tree DP, DP optimizations | ✅ | Burst Balloons (`burst_balloons.py`, catalog #102), Partition to K Equal Sum Subsets (`partition_k_equal_sum_subsets.py`, catalog #103), House Robber III (`house_robber_iii.py`, catalog #106) done; **digit DP, DP optimizations** ⬇️ (digit DP competitive-programming pattern, rare in interviews) |
+| 11 | Interval DP, bitmask DP, digit DP, tree DP, DP optimizations | ✅ | Burst Balloons (`burst_balloons.py`, catalog #102), Partition to K Equal Sum Subsets (`partition_k_equal_sum_subsets.py`, catalog #103), House Robber III (`house_robber_iii.py`, catalog #106) done; Digit DP (`digit_dp.py`, catalog #117, tight/limit mechanism) done; **DP optimizations** ⬇️ |
 | 12 | 2D/grid DP (minimally represented) | ✅ | Minimum Path Sum (`minimum_path_sum.py`, catalog #107) done |
 | 13 | Advanced monotonic deque / sliding-window maximum | ✅ | Sliding Window Maximum, in `stacks/` |
 | 14 | Prefix-tree autocomplete / word dictionaries | ✅ | Trie, Word Search II, Longest Word in Dictionary |
@@ -48,12 +48,17 @@ Progress:
 1. ✅ Reservoir Sampling — done (Linked List Random Node, LC 382), catalog #111
 2. ✅ Z-Algorithm — done ([L,R] window technique + z_search), catalog #112
 3. ✅ Sparse Table — done (RMQ via power-of-2 overlapping ranges), catalog #113
-4. Digit DP (kept in queue, not dropped — user wants to tackle it later)
+4. ✅ Digit DP — done (tight/limit MSB-first digit construction, memoize on
+   (pos, remaining_sum) only when not tight), catalog #117
 5. ✅ Bipartite Matching — done (Kuhn's algorithm, DFS augmenting path; recursion-error
    debug on scoping the `visited` guard correctly), catalog #114
 6. ✅ Concurrency-coding — Print In Order (catalog #115) + Bounded-Buffer
-   Producer-Consumer (catalog #116) done; Digit DP remains the only item
-   still deferred by explicit user request
+   Producer-Consumer (catalog #116) done
+
+## Extended gap-fill queue: CLOSED
+
+All items in the extended queue (Reservoir Sampling, Z-Algorithm, Sparse
+Table, Digit DP, Bipartite Matching, Concurrency-coding) are now done.
 
 ## After the queue: remaining open items to revisit (not discarded)
 

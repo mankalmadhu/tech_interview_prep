@@ -1507,5 +1507,18 @@
       "rating": 2,
       "review_count": 1
     }
+  },
+  {
+    "file_path": "PracticeDSA/dp/digit_dp.py",
+    "problem_name": "Count of Numbers with Digit Sum Equal to Target (Digit DP)",
+    "primary_data_structure": "DP / Digit-by-digit recursion",
+    "primary_technique": "Digit DP (tight/limit mechanism, MSB-first digit construction, memoize on (pos, remaining_sum) only when not tight)",
+    "difficulty_signal": "Medium",
+    "review": {
+      "last_reviewed": "2026-11-17",
+      "next_due": "2026-11-24",
+      "rating": 3,
+      "review_count": 1
+    }
   }
 ]
