@@ -706,3 +706,64 @@ step — "what is a redo log," "what does LSN stand for," the ring/wrap-around
 mechanics — until the causal chain was fully internalized, then confirmed
 understanding cleanly)
 **Date**: 2026-11-13
+
+### Q10: Kafka provisioning — outbox/relay pattern, the Redis-locked single scanner, partitioning rationale, and the real throughput bottleneck
+
+**Real config grounding**:
+- Shared backend MSK cluster (`28-msk-backend`, not dedicated to FinSync): 6 brokers,
+  `kafka.m7g.xlarge`, 5TB EBS each, replication factor 3 on all topics.
+- Topics (`103-msk-topics/prd.tfvars`): `prd-finsync-async-posting-request` (+`-retry`,
+  +`-dlq`, 10 partitions), `prd-finsync-async-posting-result` (15 partitions),
+  `prd-finsync-balance-update-outbox` (+dlq), `prd-finsync-batch-balance-update-outbox`
+  (+dlq), plus scheme/account-creation topics. All 7-day retention (604800000ms).
+
+**The actual pattern** (`relay_producer_usecase.go` / `batch_relay_producer_usecase.go`):
+A balance update is written to a DB table (`LedgerBalanceUpdateRelay`) in the *same*
+transaction as the business write (transactional outbox, not CDC/Debezium). A separate
+scanner — guarded by a Redis distributed lock so only one instance runs at a time —
+polls pending rows, sorts by `id ASC`, groups by account (batch version: by
+`accountID:balancePartition`), and produces to Kafka. If `Produce()` fails mid-group,
+the loop stops for that group (doesn't skip ahead) so ordering is preserved on retry.
+Entries exceeding `maxRetries` are marked `FAILED` in DB (ops/alerting concern, not a
+code-correctness one).
+
+Separately, `posting-request`/`posting-result` topics are produced **inline per request**
+from `AsyncPostingUseCase` (concurrent, many in-flight requests) — a different producer
+profile from the single locked scanner used for the balance-update-outbox topics.
+
+**Socratic discussion covered**:
+1. **Why DB-first, Kafka-async** instead of producing directly in the request path —
+   correctly identified the dual-write problem (DB-write-then-Kafka-fail vs
+   Kafka-publish-then-DB-fail, either way inconsistent/hard to recover from).
+2. **Which failure mode the outbox eliminates vs leaves possible** — correctly
+   distinguished: "event published, no DB record" is now structurally impossible
+   (publish only happens from an already-committed row); "DB record exists, relay
+   never succeeds" remains possible, handled by bounded retries → `FAILED` state.
+3. **Why a single locked scanner instead of sharding for parallel publishers** —
+   correctly reasoned the lock keeps the scheduler trivially simple vs. the
+   complexity of account-aware DB sharding across parallel scanners.
+4. **What breaks without the lock** — correctly identified duplicate-publish risk,
+   absorbed by idempotent consumers (no duplicate balance updates, just wasted
+   processing) — but initially framed this as a throughput concern only. Follow-up
+   sharpened it: the code comment on `sortEntriesByID` states ordering is a
+   *business requirement*; two unlocked instances racing on the same account's
+   entries can interleave produces onto the same partition in a different order
+   than either instance's own `id ASC` sort — the lock is ordering-critical, not
+   just a throughput/simplicity choice.
+5. **Partition count rationale (10 vs 15) given a single-threaded producer** —
+   initially conflated with the posting-result topic, correctly self-corrected:
+   `publishStreamingResult` is produced inline/concurrently per request (not via
+   the locked scanner), so that topic's partitions genuinely parallelize
+   producer throughput, unlike the outbox topics. For the outbox topics
+   specifically, correctly reasoned partitioning (by account ID) is a
+   **consumer-side QoS isolation mechanism** — a hot account backing up its
+   partition doesn't starve other accounts' consumers/lag.
+6. **The real relay-pipeline throughput ceiling** — identified that it's
+   independent of Kafka/MSK sizing entirely: `batchSize` (rows fetched per scan)
+   and the scan invocation frequency are the two levers; Kafka itself is nowhere
+   close to being the bottleneck for this pipeline.
+
+**Rating**: 3/5 (solid grounded reasoning throughout; needed two redirects — the
+ordering-vs-throughput framing on the lock, and the posting-result vs outbox
+producer-profile distinction — before landing cleanly on each)
+**Date**: 2026-11-18
