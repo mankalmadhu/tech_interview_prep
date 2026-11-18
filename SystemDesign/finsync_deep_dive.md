@@ -767,3 +767,49 @@ profile from the single locked scanner used for the balance-update-outbox topics
 ordering-vs-throughput framing on the lock, and the posting-result vs outbox
 producer-profile distinction — before landing cleanly on each)
 **Date**: 2026-11-18
+
+### Q11: RelayLock — the non-atomic GET/DEL release race, and the async-replication failure window
+
+**Real config grounding**: single ElastiCache Redis 6.2 (`cache.t3.small`), 1 shard,
+1 replica, Multi-AZ enabled (`190-ledger-fin-sync/redis.tf`, `prd.tfvars`). Used for
+`RelayLock` (`storage/redis/relay_lock.go`) — the distributed mutex gating the
+single-active Kafka scanner from Q10.
+
+**Real bug found and discussed**: `RelayLock.Release()` does a `GetString` (check
+ownership) followed by a separate `Delete` call — two distinct Redis round trips,
+not one atomic operation:
+```go
+currentValue, _ := rl.client.GetString(ctx, rl.lockKey)
+if currentValue != rl.lockValue { return error }
+_, _ = rl.client.Delete(ctx, rl.lockKey)
+```
+Traced the exact failure timeline: Instance A's TTL expires right after its
+`GetString` check passes but before its `Delete` runs. Instance B's `SetNX`
+succeeds in that gap, legitimately acquiring the lock with a new value. A's
+`Delete` — unconditional on the key, not re-verified against the value at delete
+time — wipes out **B's legitimate lock**, not a stale leftover. The key is now
+gone entirely, so a third instance C can freely acquire it while B still believes
+it's the sole holder. Correctly identified the fix: a single atomic Lua script
+(`EVAL`) doing a conditional `GET == value → DEL` server-side, since Redis
+guarantees script execution is atomic — no other command can interleave mid-script.
+(This is the documented-correct pattern from Redis's own distributed-lock docs.)
+
+**Second, deeper layer — replication-lag race**: even with the Lua-script fix,
+traced a failure mode inherent to any primary+replica Redis topology (which FinSync
+actually has: 1 primary + 1 replica, Multi-AZ): Instance A's `SetNX` succeeds on the
+primary; before that write replicates to the replica, the primary crashes and
+failover promotes the replica (which never received the key) to new primary.
+Instance B's subsequent `SetNX` against the new primary succeeds cleanly — the
+"lock" was silently lost. Clarified the precise mechanism after an initial answer
+conflated persistence (AOF/RDB — survives a node's own restart) with replication
+(copying to other nodes, which is **asynchronous by default** in Redis — the
+primary acks the client before confirming replica receipt). This is exactly why
+the real Redlock algorithm requires independent majority acquisition across N
+(typically 5) separate Redis masters rather than trusting a single primary+replica
+pair — to survive any one node's failure without this exact gap.
+
+**Rating**: 3/5 (correctly reasoned the general shape of both failure modes
+independently, but needed precision-sharpening on both: the exact mechanism of
+who's lock gets deleted in the GET/DEL race, and the persistence-vs-replication
+distinction in the failover race)
+**Date**: 2026-11-18
