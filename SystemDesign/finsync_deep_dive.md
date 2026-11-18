@@ -813,3 +813,51 @@ independently, but needed precision-sharpening on both: the exact mechanism of
 who's lock gets deleted in the GET/DEL race, and the persistence-vs-replication
 distinction in the failover race)
 **Date**: 2026-11-18
+
+### Q12: Redlock algorithm, the Kleppmann/antirez controversy, and whether FinSync's lock-failure mode actually needs a fencing token
+
+**Taught (breadth topic, extended beyond FinSync's actual single-node Redis usage
+at the user's explicit request)**:
+- Redlock: acquire `SET NX PX <ttl>` across N (typically 5) independent Redis
+  masters; lock considered held only on majority quorum acquired within less
+  than the TTL — designed to survive individual node failure without the
+  single-primary replication-lag gap from Q11.
+- The 2016 controversy (Kleppmann vs. antirez): (1) clock-dependence — Redlock's
+  safety assumes bounded clock drift and bounded client-side pauses (GC,
+  hypervisor pause); a long pause can let a client believe it still holds a
+  lock whose TTL already expired. (2) No fencing token — even with perfect
+  clocks, Redlock provides no monotonically increasing token the *protected
+  resource* can use to reject a stale lock-holder's write; general distributed
+  locks need this, not just Redis-specific ones. antirez's rebuttal: Redlock
+  was never meant to defend against unbounded process pauses, and called the
+  clock-drift risk smaller in practice than critics implied.
+
+**Applied to FinSync specifically**: asked whether `RelayLock`'s actual failure
+mode (Q11's replication-lag race) needs a fencing token to be safe. Correctly
+reasoned from Q10's idempotent-consumer conclusion that duplicate publishes
+don't corrupt balances, but initially missed that genuine *ordering* violation
+(not just duplication) could still matter if balance realization is delta-based
+— the code's own `sortEntriesByID` comment calls ordering a business
+requirement. Then independently produced a strong, previously-undiscussed
+mitigating insight: because the batch producer builds **one proto message with
+the full ordered entry list** per produce call (not individually streamed
+events), a duplicate batch from a racing second instance reading the *same*
+pending snapshot would contain identical entries in identical internal order —
+so the realistic failure mode is whole-batch duplication (safe, absorbed by
+idempotent consumers), not interleaved individual-event reordering (which
+would be genuinely dangerous). Caveated this holds cleanly only when both
+racing instances read the same snapshot — a narrower edge case exists if one
+instance's DB-status-update lands before the other's stale fetch, but that
+window is much tighter than the common case.
+
+**Conclusion**: FinSync doesn't have a fencing token and gets away with it
+because (a) duplicates are idempotency-absorbed and (b) the batch-as-one-
+ordered-blob design limits the failure mode to whole-batch duplication rather
+than fine-grained reordering — a real, if somewhat fortunate, risk-based
+tradeoff rather than a designed-in guarantee.
+
+**Rating**: 3/5 (self-assessed: "honest gaps in Redis understanding, haven't
+gone in depth on Redis usage" — good reasoning when walked through concretely,
+but breadth-topic recall (Redlock mechanics, the controversy itself) was
+new material, not something to expect first-principles derivation on)
+**Date**: 2026-11-18
