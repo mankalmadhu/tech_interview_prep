@@ -129,3 +129,88 @@ application independently or with one correction each; needed the
 row-vs-group-level claiming distinction pointed out rather than catching it
 unprompted)
 **Date**: 2026-11-19
+
+### Q3: Scan efficiency — finding due jobs cheaply at scale, and fixing the degenerate batch-size-1 problem
+
+**A**: A plain B-tree index on `next_run_time` already makes the due-job query
+an efficient leading-edge range scan (`O(log n + k)`), independent of total
+table size — correctly conceded this makes an application-level cache
+unnecessary for query *cost*. The one place a cache (or reducing read fan-out
+generally) genuinely helps is **read QPS volume** from many polling instances
+hitting the DB every cycle — a different problem (connection/throughput
+pressure, same shape as FinSync Q6's connection-pool math) than query cost,
+and only worth solving once proven to be the actual bottleneck, not by default.
+
+**Additional mechanisms taught**: hierarchical timing wheels (Netty/Linux
+kernel timers/Kafka purgatory — O(1) amortized per tick via time-bucketed
+slots, vs re-scanning the due-set every cycle) and time-range table
+partitioning (keeps the actively-scanned partition small regardless of total
+historical job count; cheap archival of old partitions).
+
+**Degenerate batch-size-1 problem** (raised as a general pattern, prompted by
+dissatisfaction with FinSync's own account-grouped batching — noted as a
+separate discussion, not relitigated here): root cause identified correctly —
+a fixed-interval "wake up every N seconds, flush whatever's accumulated"
+model is completely decoupled from each key's actual arrival rate, so quiet
+keys degenerate to batch-of-1 and bursty keys may flush prematurely mid-burst.
+**Fix taught**: adopt the standard Kafka-producer pattern — per-key
+accumulating buffer, flush on **`batch.size` OR `linger.ms`, whichever first**
+— decouples flush timing from a single global tick entirely. Correctly
+identified the direct cost of raising `linger.ms` (added latency, traded
+against better batch sizes) and independently flagged a deeper, genuinely
+separate topic (dynamically auto-tuning batch/linger thresholds based on
+real-time traffic, analogous to TCP congestion control) — correctly tabled
+for a future session rather than pursued here.
+
+**Rating**: 4/5
+**Date**: 2026-11-19
+
+---
+
+### Q4: Recurring-job correctness (drift, DST) + retry/backoff policy + architecture summary
+
+**Drift handling**: correctly reasoned (after a nudge distinguishing it from
+a different, out-of-scope cross-job-dependency concern the user also raised)
+that computing each next occurrence from the **originally scheduled time**,
+not actual fire time, prevents cumulative drift under small/transient delays
+— the same distinction as Java's `scheduleAtFixedRate` (anchored to schedule)
+vs `scheduleWithFixedDelay` (anchored to actual completion, used when
+overlapping runs must be prevented). The cross-job-dependency scenario raised
+(job B's scheduling depending on job A) was correctly scoped out as workflow
+orchestration (an Airflow-DAG-layer concern), not this trigger/dispatch
+system's job.
+
+**Timezone/DST handling**: correctly identified that a fixed UTC offset
+cached once would break across a DST transition (the local civil-time offset
+shifts by an hour, e.g. UTC+5 in winter vs UTC+4 in summer), silently firing
+the job an hour off from the intended local wall-clock time. Correct fix: re-
+resolve the wall-clock time against the IANA tz database on every occurrence
+computation, rather than blindly incrementing a stored UTC timestamp. Taught
+the two remaining named edge cases: "spring forward" (target wall-clock time
+doesn't exist that day) and "fall back" (target wall-clock time occurs
+twice) — both need an explicit policy (skip on gap, fire-once-on-overlap is
+the common default).
+
+**Retry/backoff policy**: given directly, correctly structured and complete
+on the first pass — classify errors as retryable (transient: timeout,
+network failure) vs non-retryable (config errors: bad job def, missing
+topic) exactly mirroring FinSync's Q2 typed-error classification; retryable
+errors get **exponential backoff with jitter** (correctly named jitter
+specifically, to avoid synchronized thundering-herd retries across many
+jobs), bounded by a per-job-configurable max-attempts, after which the job is
+marked failed and alerted — non-retryable errors fail fast and alert
+immediately without wasting retry attempts.
+
+**Architecture summary** (tying every piece from Q1-Q4 together): Client API
+→ Jobs DB (schedule + cron expr/tz + claim/lease columns + retry state,
+indexed/partitioned on `next_run_time`) → N polling scheduler instances doing
+atomic lease-claiming → Dispatcher (webhook/Kafka invoke) → on success,
+tz-aware next-occurrence recompute anchored to scheduled time; on failure,
+classify + backoff-or-fail-fast → Monitoring/alerting on lag and exhausted
+retries.
+
+**Day 5 status**: ✅ complete.
+
+**Rating**: 4/5 (final combined rating for recurring-job correctness +
+retry/backoff + architecture synthesis — strong, complete session overall)
+**Date**: 2026-11-19
