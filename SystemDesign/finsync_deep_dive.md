@@ -11,12 +11,12 @@ No proprietary source code is stored here — only abstracted talking points.
 
 ## Open Items To Verify (before interviews)
 
-- [ ] **RDS Multi-AZ failover behavior during an actual network partition**:
-  does FinSync's primary accept writes and let the standby/replica catch up
-  (favor Availability), or does it block/fail writes until the replica is
-  reachable (favor Consistency)? Current guess: accepts writes on primary,
-  tolerates replica lag — **needs confirmation** against actual AWS RDS
-  Multi-AZ configuration/behavior used in production.
+- [x] **RDS Multi-AZ failover behavior during an actual network partition**:
+  resolved in Q6 — standard RDS MySQL Multi-AZ is one primary + one
+  non-readable synchronous standby, DNS-based failover on primary death
+  (~1-2 min), not a distributed quorum cluster (contrast with Aurora's 6-way/
+  3-AZ, 4/6 write quorum). Favors Consistency (synchronous standby) with a
+  bounded Availability gap during the failover window itself.
 
 ---
 
