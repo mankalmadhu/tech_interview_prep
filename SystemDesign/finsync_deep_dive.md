@@ -861,3 +861,55 @@ gone in depth on Redis usage" — good reasoning when walked through concretely,
 but breadth-topic recall (Redlock mechanics, the controversy itself) was
 new material, not something to expect first-principles derivation on)
 **Date**: 2026-11-18
+
+### Q13: Day 1 fundamentals completion — consistency models, replication strategies, partitioning/sharding strategies
+
+**Context**: closes out Day 1 (`prep_plan.md`), which was left partially covered
+after Q1/Q2 (CAP/PACELC, outbox pattern). Pure fundamentals, taught generally
+then grounded against FinSync's own architecture already established in Q1-Q12.
+
+**Consistency models taught**: linearizability (strong — every op takes effect
+at one instant, globally visible immediately), sequential consistency (single
+agreed global order for *all* ops, not necessarily real-time order), causal
+consistency (causally-related ops ordered, concurrent/unrelated ops have no
+ordering guarantee), eventual consistency (no ordering guarantee at all,
+converges given enough time). Applied to FinSync: initial answer guessed
+sequential consistency for the overall ledger; corrected via a concrete
+counter-example (Account A's and Account B's unrelated events have **zero**
+inter-account ordering guarantee, which violates sequential consistency's
+single-global-order requirement) to the right answer: **causal consistency**,
+partitioned by account ID — ordering preserved only within a causally-related
+scope (same account/same Kafka partition), none across independent accounts.
+This is exactly what Kafka's partition model gives for free.
+
+**Replication strategies taught**: sync vs async (latency/durability tradeoff
+— async risks losing acknowledged-but-unreplicated writes on leader crash,
+exactly Q11's replication-lag gap); leader-follower (FinSync's RDS Multi-AZ:
+one synchronous, non-readable standby) vs multi-leader (multi-region writes,
+needs conflict resolution — LWW/vector clocks/app merge) vs leaderless/quorum
+(Dynamo-style, `W+R>N` read-your-writes guarantee). Correctly reasoned that a
+genuine read-replica (distinct from the HA standby) would be async, trading
+replica lag for avoiding a per-write synchronous latency tax on a write-heavy
+ledger workload — independently arrived at the right tradeoff without
+prompting.
+
+**Partitioning strategies taught**: hash-based (even distribution, no range
+queries, consistent-hashing rebalance cost) vs range-based (efficient range
+scans, hot-spot risk from monotonic/sequential keys) vs directory-based
+(flexible, but the directory itself becomes a bottleneck/SPOF). Correctly
+identified FinSync's `account_id`-based Kafka partitioning as hash-based, and
+correctly derived the real risk unprompted: an unrelated cold account sharing
+a partition with a hot account suffers **head-of-line blocking** — a single
+partition is consumed strictly in order by one consumer, so the cold
+account's unrelated message queues up behind the hot account's backlog, with
+no way to predict or control that co-location under pure hashing (versus
+directory-based partitioning, which could deliberately isolate known hot
+keys).
+
+**Day 1 status**: ✅ complete (Q1, Q2 + this session's consistency/replication/
+partitioning fundamentals).
+
+**Rating**: 4/5 (only one real correction needed — sequential vs causal
+consistency — everything else, including both unprompted tradeoff
+derivations, was reasoned correctly on the first pass)
+**Date**: 2026-11-19
