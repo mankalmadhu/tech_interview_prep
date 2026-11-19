@@ -27,7 +27,7 @@ a self-rating, so nothing has to be re-derived from scratch later.
 | — | (Unplanned addition) Caching deep-dive — staleness/latency trade-offs, consistency strategies, dual-write problem, TTL, LRU/LFU eviction trade-offs | ✅ | `caching_deep_dive.md` (added alongside the LRU Cache DSA implementation) |
 | 3 | FinSync deep-dive as signature case study — **exhaustive, multi-session scope** per explicit user request: architecture, code organization/SOLID principles, HTTP framework choices, rate limiter, circuit breaker, RDS sizing, cache IOPS, Grafana/Prometheus observability, Kafka provisioning/choke points, Redis, retry strategies | ✅ | `finsync_deep_dive.md` — Q1-Q12, all agreed scope items covered (architecture, SOLID, HTTP framework, rate limiter/circuit breaker, RDS sizing, buffer pool/IOPS, goroutines/observability, Kafka outbox/relay + choke points, Redis locking + Redlock) |
 | 4 | Payments/idempotency/Saga-vs-2PC | ✅ | done — see `payments_saga_deep_dive.md` |
-| 5 | Breadth question outside fintech (e.g. a non-financial large-scale system) | ⏳ | not started |
+| 5 | Breadth question outside fintech (e.g. a non-financial large-scale system) | ✅ | `job_scheduler.md` — Design a Distributed Job Scheduler/Cron Service: exactly-once impossibility, row/group-level leasing, scan efficiency (indexing, timing wheels, adaptive batching), recurring-job drift/DST, retry policy, architecture |
 | 6 | Distributed systems internals (Raft/Paxos, multi-region) | ⏳ | not started |
 | 7 | Mock interview + leadership/STAR narrative prep | ⏳ | not started |
 
