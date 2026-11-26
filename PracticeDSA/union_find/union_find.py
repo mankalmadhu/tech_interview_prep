@@ -95,6 +95,62 @@ class UnionFind:
         return self.find(x) == self.find(y)
 
 
+class UnionFindArray:
+    """
+    Plain index-based Union-Find (0..n-1), no weights.
+
+    Simpler sibling of `UnionFind` above - no dict overhead, no
+    weighted-ratio tracking. Use this when elements are already
+    dense integers 0..n-1 and you only need find/union/connected
+    (e.g. Redundant Connection, Number of Islands via DSU, MST/
+    Kruskal's). Use the dict-based `UnionFind` above when elements
+    aren't 0..n-1 integers, or when you need weighted unions (e.g.
+    Evaluate Division's ratio propagation).
+
+    Same two optimizations, array-backed:
+      - path compression in `find` (recursive, flattens to root)
+      - union by rank in `union` (smaller-rank root attaches under
+        larger-rank root; rank only increments on a tie)
+
+    `union(x, y)` returns True if a merge happened, False if x and y
+    were already in the same set - lets callers like Redundant
+    Connection detect "this edge creates a cycle" directly from the
+    return value instead of a separate connected() call.
+
+    Complexity: O(a(n)) amortized per operation (inverse Ackermann),
+    same as the dict-based version above.
+    """
+
+    def __init__(self, n: int):
+        self.parent = list(range(n))
+        self.rank = [1] * n
+
+    def find(self, x: int) -> int:
+        if x != self.parent[x]:
+            self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+
+    def union(self, x: int, y: int) -> bool:
+        root_x = self.find(x)
+        root_y = self.find(y)
+
+        if root_x == root_y:
+            return False
+
+        if self.rank[root_x] < self.rank[root_y]:
+            self.parent[root_x] = root_y
+        elif self.rank[root_x] > self.rank[root_y]:
+            self.parent[root_y] = root_x
+        else:
+            self.parent[root_y] = root_x
+            self.rank[root_x] += 1
+
+        return True
+
+    def connected(self, x: int, y: int) -> bool:
+        return self.find(x) == self.find(y)
+
+
 if __name__ == "__main__":
     uf = UnionFind([17, 42, 3, 99, 256])
     uf.union(17, 42)
@@ -262,3 +318,40 @@ if __name__ == "__main__":
                 )
 
     print(f"Weighted stress test passed: {trials} trials.")
+
+    # ---- UnionFindArray: basic correctness ----
+    ufa = UnionFindArray(10)
+    assert ufa.union(1, 2) is True
+    assert ufa.union(2, 3) is True
+    assert ufa.connected(1, 3) is True
+    assert ufa.union(1, 3) is False  # already connected
+    assert ufa.connected(4, 1) is False
+
+    # ---- UnionFindArray: stress test vs independent brute-force groups ----
+    random.seed(99)
+    trials = 300
+    for t in range(trials):
+        n = random.randint(1, 30)
+        bf = BruteForceGroups(list(range(n)))
+        ufa = UnionFindArray(n)
+
+        num_ops = random.randint(0, 40)
+        for _ in range(num_ops):
+            x, y = random.randint(0, n - 1), random.randint(0, n - 1)
+            expected_merge = bf._group_index(x) != bf._group_index(y)
+            actual_merge = ufa.union(x, y)
+            assert actual_merge == expected_merge, (
+                f"union({x},{y}) return value mismatch on trial {t}"
+            )
+            bf.union(x, y)
+
+        for _ in range(20):
+            x, y = random.randint(0, n - 1), random.randint(0, n - 1)
+            expected = bf.connected(x, y)
+            actual = ufa.connected(x, y)
+            assert expected == actual, (
+                f"mismatch on trial {t}: connected({x},{y}) "
+                f"expected={expected} actual={actual}, n={n}"
+            )
+
+    print(f"UnionFindArray stress test passed: {trials} trials.")
