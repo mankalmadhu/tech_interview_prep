@@ -72,6 +72,9 @@ Space: O(N) where N is capacity. freq_map can never hold more than N
 """
 
 
+from collections import OrderedDict, defaultdict
+
+
 class Node:
     def __init__(self, key, value):
         self.key = key
@@ -160,6 +163,62 @@ class LFUCache:
         old_first.prev = node
 
 
+class LFUCacheOrderedDict:
+    """
+    Same O(1) get/put LFU design as LFUCache above, but each
+    per-frequency bucket is a `collections.OrderedDict` (key -> None,
+    used as an ordered set) instead of a hand-rolled DLL. Insertion
+    order within a bucket gives the LRU tie-break for free, exactly
+    like the DLL bucket's head/tail ordering, just via
+    OrderedDict.popitem(last=False)/pop(key) instead of manual
+    prev/next pointer surgery.
+    """
+
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.cache = {}
+        self.min_freq = 0
+        self.freq_lookup = defaultdict(OrderedDict)
+
+    def get(self, key):
+        node = self.cache.get(key)
+
+        if not node:
+            return -1
+
+        self._bump_freq(node)
+        return node.value
+
+    def put(self, key, value):
+        if (key not in self.cache) and (len(self.cache) == self.capacity):
+            evict_key, _ = self.freq_lookup[self.min_freq].popitem(last=False)
+            self.cache.pop(evict_key)
+
+        new_node = Node(key, value)
+
+        if key in self.cache:
+            del_node = self.cache.pop(key)
+            bucket = self.freq_lookup[del_node.freq]
+            bucket.pop(key)
+            if self.min_freq == del_node.freq and not bucket:
+                self.min_freq += 1
+            new_node.freq = del_node.freq + 1
+        else:
+            new_node.freq = 1
+            self.min_freq = 1
+
+        self.cache[key] = new_node
+        self.freq_lookup[new_node.freq][key] = None
+
+    def _bump_freq(self, node):
+        bucket = self.freq_lookup[node.freq]
+        bucket.pop(node.key)
+        if self.min_freq == node.freq and not bucket:
+            self.min_freq += 1
+        node.freq += 1
+        self.freq_lookup[node.freq][node.key] = None
+
+
 if __name__ == "__main__":
     cache = LFUCache(2)
     cache.put(1, 1)
@@ -236,3 +295,38 @@ if __name__ == "__main__":
                 cache.put(key, value)
 
     print(f"Stress test passed: {trials} trials.")
+
+    # ---- same checks against the OrderedDict-bucket variant ----
+    cache = LFUCacheOrderedDict(2)
+    cache.put(1, 1)
+    cache.put(2, 2)
+    assert cache.get(1) == 1
+    cache.put(3, 3)
+    assert cache.get(2) == -1
+    assert cache.get(3) == 3
+    cache.put(4, 4)
+    assert cache.get(1) == -1
+    assert cache.get(3) == 3
+    assert cache.get(4) == 4
+
+    print("LFUCacheOrderedDict example tests passed!")
+
+    for t in range(trials):
+        capacity = random.randint(1, 5)
+        cache = LFUCacheOrderedDict(capacity)
+        ref = ReferenceLFU(capacity)
+        ops = random.randint(20, 80)
+        for _ in range(ops):
+            key = random.randint(1, 8)
+            if random.random() < 0.5:
+                expected = ref.get(key)
+                actual = cache.get(key)
+                assert expected == actual, (
+                    f"trial {t}: get({key}) expected={expected} actual={actual}"
+                )
+            else:
+                value = random.randint(1, 100)
+                ref.put(key, value)
+                cache.put(key, value)
+
+    print(f"LFUCacheOrderedDict stress test passed: {trials} trials.")

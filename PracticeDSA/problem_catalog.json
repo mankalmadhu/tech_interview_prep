@@ -1098,10 +1098,10 @@
     "primary_technique": "Trie traversal (sorted prefix-walk + pure trie DFS)",
     "difficulty_signal": "Medium",
     "review": {
-      "last_reviewed": "2026-10-08",
-      "next_due": "2026-10-15",
-      "rating": 3,
-      "review_count": 1
+      "last_reviewed": "2026-12-11",
+      "next_due": "2027-01-10",
+      "rating": 4,
+      "review_count": 2
     }
   },
   {
@@ -1137,10 +1137,10 @@
     "primary_technique": "Cycle detection via connected-before-union check",
     "difficulty_signal": "Medium",
     "review": {
-      "last_reviewed": "2026-10-10",
-      "next_due": "2026-10-24",
+      "last_reviewed": "2026-12-03",
+      "next_due": "2027-01-02",
       "rating": 4,
-      "review_count": 1
+      "review_count": 2
     }
   },
   {
@@ -1189,10 +1189,10 @@
     "primary_technique": "Bellman-Ford (edge relaxation capped at k+1 rounds)",
     "difficulty_signal": "Medium",
     "review": {
-      "last_reviewed": "2026-10-12",
-      "next_due": "2026-10-19",
-      "rating": 3,
-      "review_count": 1
+      "last_reviewed": "2026-11-27",
+      "next_due": "2026-12-27",
+      "rating": 4,
+      "review_count": 2
     }
   },
   {
@@ -1215,10 +1215,10 @@
     "primary_technique": "K-way merge via min-heap",
     "difficulty_signal": "Hard",
     "review": {
-      "last_reviewed": "2026-10-14",
-      "next_due": "2026-10-21",
-      "rating": 3,
-      "review_count": 1
+      "last_reviewed": "2026-11-27",
+      "next_due": "2026-12-27",
+      "rating": 4,
+      "review_count": 2
     }
   },
   {
@@ -1228,10 +1228,10 @@
     "primary_technique": "Two-heap design (max-heap lower half + min-heap upper half)",
     "difficulty_signal": "Hard",
     "review": {
-      "last_reviewed": "2026-10-15",
-      "next_due": "2026-10-22",
-      "rating": 3,
-      "review_count": 1
+      "last_reviewed": "2026-11-28",
+      "next_due": "2026-12-28",
+      "rating": 4,
+      "review_count": 2
     }
   },
   {
@@ -1254,10 +1254,11 @@
     "primary_technique": "Segment Tree (iterative 2N array + recursive 4N array)",
     "difficulty_signal": "Medium",
     "review": {
-      "last_reviewed": "2026-10-23",
-      "next_due": "2026-10-25",
-      "rating": 1,
-      "review_count": 1
+      "last_reviewed": "2026-12-04",
+      "next_due": "2027-01-03",
+      "rating": 4,
+      "review_count": 2,
+      "notes": "Next review: implement the iterative (2N array, binary-heap layout) version instead of the recursive one."
     }
   },
   {
@@ -1267,10 +1268,10 @@
     "primary_technique": "Monotonic Deque",
     "difficulty_signal": "Hard",
     "review": {
-      "last_reviewed": "2026-10-23",
-      "next_due": "2026-10-30",
-      "rating": 3,
-      "review_count": 1
+      "last_reviewed": "2026-11-27",
+      "next_due": "2026-12-27",
+      "rating": 4,
+      "review_count": 2
     }
   },
   {
@@ -1306,10 +1307,10 @@
     "primary_technique": "Design (O(1) get/put via hash map node lookup + min_freq tracking + per-bucket LRU tie-break)",
     "difficulty_signal": "Hard",
     "review": {
-      "last_reviewed": "2026-10-29",
-      "next_due": "2026-11-05",
+      "last_reviewed": "2026-11-30",
+      "next_due": "2026-12-07",
       "rating": 3,
-      "review_count": 1
+      "review_count": 2
     }
   },
   {
@@ -1319,10 +1320,11 @@
     "primary_technique": "Dynamic Programming (Interval DP)",
     "difficulty_signal": "Hard",
     "review": {
-      "last_reviewed": "2026-10-30",
-      "next_due": "2026-11-06",
+      "last_reviewed": "2026-12-08",
+      "next_due": "2026-12-15",
       "rating": 3,
-      "review_count": 1
+      "review_count": 2,
+      "notes": "Recursive top-down (burst-last interval DP) recall is solid. Two bottom-up variants ported: SolutionBottomUp (length-based outer loop) and SolutionTwoLoop (left descending from m-1, right ascending - no length loop). The two-loop version clicked better: for fixed left, dp[(left,k)] is done earlier in the same inner loop (right ascends); dp[(k,right)] for k>left is done in an earlier outer iteration (left descends). Next review: try writing SolutionTwoLoop from scratch without looking, then re-derive why naive ascending-left/ascending-right is wrong."
     }
   },
   {
@@ -1345,10 +1347,10 @@
     "primary_technique": "Hash Map mapping (+ O(1)-space interleaving variant)",
     "difficulty_signal": "Medium",
     "review": {
-      "last_reviewed": "2026-11-03",
-      "next_due": "2026-11-10",
-      "rating": 3,
-      "review_count": 1
+      "last_reviewed": "2026-12-03",
+      "next_due": "2027-01-02",
+      "rating": 4,
+      "review_count": 2
     }
   },
   {
@@ -1358,10 +1360,10 @@
     "primary_technique": "Two Pointers (find middle) + In-place Reversal + Merge",
     "difficulty_signal": "Medium",
     "review": {
-      "last_reviewed": "2026-11-03",
-      "next_due": "2026-11-10",
+      "last_reviewed": "2026-12-09",
+      "next_due": "2026-12-16",
       "rating": 3,
-      "review_count": 1
+      "review_count": 2
     }
   },
   {
@@ -1450,10 +1452,11 @@
     "primary_technique": "Z-Algorithm ([L,R] window, amortized O(N))",
     "difficulty_signal": "Hard",
     "review": {
-      "last_reviewed": "2026-11-07",
-      "next_due": "2026-11-09",
-      "rating": 1,
-      "review_count": 1
+      "last_reviewed": "2026-12-07",
+      "next_due": "2026-12-14",
+      "rating": 3,
+      "review_count": 2,
+      "notes": "Struggled attempting an alternate single-function variant (merging the extend-while-loop into both the if/else branches) - window update ordering (L=i timing, R inclusive-vs-exclusive convention, guarding when extension is even needed) got tangled. Original two-branch z_array implementation (matching the existing file) is solid. Next review: re-attempt the unified variant once more comfortable, or just stick to recall of the clean two-branch version."
     }
   },
   {
@@ -1489,10 +1492,10 @@
     "primary_technique": "threading.Condition (wait/notify_all) with predicate flags",
     "difficulty_signal": "Easy",
     "review": {
-      "last_reviewed": "2026-11-13",
-      "next_due": "2026-11-20",
-      "rating": 2,
-      "review_count": 1
+      "last_reviewed": "2026-12-04",
+      "next_due": "2027-01-03",
+      "rating": 4,
+      "review_count": 2
     }
   },
   {

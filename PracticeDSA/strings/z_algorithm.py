@@ -70,6 +70,53 @@ def z_array(s):
     return z
 
 
+def z_arr_2(s):
+    """
+    Equivalent to z_array above, but unifies the "i > R" (outside
+    window) and "i <= R, needs extension" (cap is the limiting
+    factor) cases into a single unconditional while loop, instead of
+    branching on them separately.
+
+    z[i] = min(z[i - l], r - i + 1)   -- same baseline candidate as
+                                         z_array, when i <= r.
+    while s[z[i]] == s[i + z[i]]: z[i] += 1
+                                      -- ALWAYS attempt to extend,
+                                         regardless of which branch
+                                         produced the candidate.
+
+    Why the unconditional attempt is still correct (not just "works
+    anyway"): if the candidate came from z[i - l] and was strictly
+    less than the cap (r - i + 1), that means the self-comparison
+    inside the prefix hit a mismatch before reaching the window
+    boundary. By the window invariant (s[l..r] mirrors s[0..r-l]),
+    that same mismatch reproduces live at s[i + z[i]] vs s[z[i]], so
+    the while loop's first comparison fails immediately -- 0 extra
+    iterations, no correctness risk, just a wasted O(1) check. Only
+    when the cap was the limiting factor (or i was outside the
+    window entirely, z[i] starting at 0) does the loop do genuine
+    new work.
+
+    Also note: s[z[i]] indexes into the STRING s (not the z-array) --
+    z[i] is just an integer counter/offset at that point, playing the
+    same role `k` plays in the brute-force two-pointer version
+    (`while s[k] == s[i + k]: k += 1`), just folded directly into the
+    z[i] slot instead of a separate variable.
+    """
+    n = len(s)
+    z = [0] * n
+    l, r = 0, 0
+
+    for i in range(1, n):
+        if i <= r:
+            z[i] = min(z[i - l], r - i + 1)
+        while i + z[i] < n and s[z[i]] == s[i + z[i]]:
+            z[i] += 1
+        if z[i] > 0 and i + z[i] - 1 > r:
+            l, r = i, i + z[i] - 1
+
+    return z
+
+
 def z_search(pattern, text):
     """Return all starting indices in `text` where `pattern` occurs,
     using the Z-array of pattern + '#' + text."""
@@ -83,3 +130,27 @@ def z_search(pattern, text):
         if z[i] == m:
             result.append(i - m - 1)
     return result
+
+
+if __name__ == "__main__":
+    assert z_array("aaaaa") == [0, 4, 3, 2, 1]
+    assert z_arr_2("aaaaa") == [0, 4, 3, 2, 1]
+    assert z_search("aab", "aabxaabxcaabxaabxay") == [0, 4, 9, 13]
+
+    print("Example tests passed!")
+
+    # ---- z_arr_2 equivalence check vs z_array (independent review impl) ----
+    import random
+
+    random.seed(42)
+    alphabet = "ab"
+    trials = 300
+    for t in range(trials):
+        s = "".join(random.choice(alphabet) for _ in range(random.randint(1, 20)))
+        expected = z_array(s)
+        actual = z_arr_2(s)
+        assert expected == actual, (
+            f"trial {t}: s={s!r} z_array={expected} z_arr_2={actual}"
+        )
+
+    print(f"z_arr_2 equivalence check passed: {trials} trials.")

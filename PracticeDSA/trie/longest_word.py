@@ -11,17 +11,24 @@ qualify, return "".
 
 Two approaches are implemented:
 
-1. `solve` - sort words by (-length, word) so the longest/lex-smallest
-   candidates come first, then for each candidate walk its prefixes
-   through the trie checking `is_end` at every step. Returns the
-   first candidate whose full prefix-chain is valid.
+1. `solve` - sort words by (length, word) ascending, so for words of
+   equal length the lexicographically smallest comes first. For each
+   candidate, walk its prefixes through the trie one char at a time;
+   `for...else` only updates `result` when the inner loop completes
+   without `break`ing (i.e. every prefix was valid). Ascending sort
+   order plus a strict `>` length comparison means later same-length
+   words (which are lexicographically larger) never overwrite an
+   already-found result of that length.
 
 2. `solve_dfs` - skips sorting entirely. Walks the trie itself
    starting at the root, only descending into a child when that
    child's `is_end` is True (which guarantees, by construction, that
    every node reached this way has a fully valid prefix-chain already
-   confirmed on the way down). Tracks the best (longest, then
-   lexicographically smallest) word seen during the walk.
+   confirmed on the way down). `cur_word` is a single shared list
+   mutated via `append`/`pop` (explicit backtracking) rather than a
+   fresh string built per call, and `result` is likewise mutated in
+   place (`clear`/`extend`) since reassigning it inside the recursive
+   helper would only rebind the local name, not the caller's list.
 
 Complexity Analysis:
 --------------------
@@ -46,21 +53,20 @@ def solve(words):
     for word in words:
         trie.insert(word)
 
-    words_sorted = sorted(words, key=lambda w: (-len(w), w))
+    words_sorted = sorted(words, key=lambda w: (len(w), w))
 
+    result = ""
     for word in words_sorted:
-        i = len(word) - 1
-        cur = word
-        while i >= 0:
-            if i == 0:
-                return word
-
-            if trie.search(cur[:i]):
-                i -= 1
-            else:
+        cur_word = ""
+        for c in word:
+            cur_word += c
+            if not trie.search(cur_word):
                 break
+        else:
+            if len(cur_word) > len(result):
+                result = cur_word
 
-    return ""
+    return result
 
 
 def solve_dfs(words):
@@ -71,28 +77,29 @@ def solve_dfs(words):
     for word in words:
         trie.insert(word)
 
-    best_found_word = ""
+    result = []
+    _dfs(trie.root, [], result)
+    return "".join(result)
 
-    def __dfs_rec(node, cur_word):
-        nonlocal best_found_word
 
-        if not node.children_lookup:
-            return
+def _dfs(node, cur_word, result):
+    if not node or not node.children_lookup:
+        return
 
-        for child_char, child_node in node.children_lookup.items():
-            if not child_node.is_end:
-                continue
+    for val, child in node.children_lookup.items():
+        if not child.is_end:
+            continue
 
-            new_word = cur_word + child_char
-            if (len(new_word) > len(best_found_word)) or (
-                len(new_word) == len(best_found_word) and new_word < best_found_word
-            ):
-                best_found_word = new_word
+        cur_word.append(val)
 
-            __dfs_rec(child_node, new_word)
+        if (len(cur_word) > len(result)) or (
+            len(cur_word) == len(result) and "".join(cur_word) < "".join(result)
+        ):
+            result.clear()
+            result.extend(cur_word)
 
-    __dfs_rec(trie.root, "")
-    return best_found_word
+        _dfs(child, cur_word, result)
+        cur_word.pop()
 
 
 if __name__ == "__main__":

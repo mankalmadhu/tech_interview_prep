@@ -90,12 +90,101 @@ class Solution:
         return dp[(left, right)]
 
 
+class SolutionBottomUp:
+    """Same recurrence as Solution, but iterative/tabulated instead of
+    top-down with memoization. dp is keyed by (left, right) tuples
+    (rather than a 2D array) to make the subproblem identity explicit.
+
+    Fill order is driven by `length` = number of vals[] entries spanned
+    by (left, right), i.e. length = right - left + 1. Any subproblem
+    dp[(left, right)] only ever depends on dp[(left, k)] and
+    dp[(k, right)] for some k strictly between left and right - both of
+    those have a strictly smaller (right - left) gap than the current
+    pair, since k is strictly inside it. So iterating `length` in
+    increasing order guarantees every dependency was already written in
+    an earlier pass of the outer loop, never the current or a later one.
+
+    Base case: length == 2 (right == left + 1, no balloon strictly
+    between left and right) must be seeded explicitly as 0 - a plain
+    dict has no implicit default the way a 2D array initialized to 0
+    does, so skipping this seeding step causes a KeyError the first
+    time length == 3 tries to look up an adjacent pair.
+    """
+
+    def maxCoins(self, nums):
+        vals = [1] + nums + [1]
+        m = len(vals)
+        dp = {}
+
+        for left in range(m - 1):
+            dp[(left, left + 1)] = 0
+
+        for length in range(3, m + 1):
+            for left in range(0, m - length + 1):
+                right = left + length - 1
+                best = 0
+                for k in range(left + 1, right):
+                    coins = vals[left] * vals[k] * vals[right]
+                    total = dp[(left, k)] + coins + dp[(k, right)]
+                    best = max(best, total)
+                dp[(left, right)] = best
+
+        return dp[(0, m - 1)]
+
+
+class SolutionTwoLoop:
+    """Same recurrence and dict-keyed dp as SolutionBottomUp, but
+    expressed with plain left/right nested loops instead of an explicit
+    `length` loop. Same dependency guarantee, different framing:
+      - dp[(left, k)]: same left, smaller right -> already computed
+        earlier in THIS left's inner loop (right ascends).
+      - dp[(k, right)]: bigger left (k > left), smaller right ->
+        already computed in an EARLIER outer iteration (left descends
+        from m - 1 down to 0).
+
+    A naive ascending-left/ascending-right version is WRONG: at
+    left = 0 it would need dp[(k, right)] for some k > 0, but the outer
+    loop hasn't reached left = k yet. Iterating left in descending
+    order is what fixes that ordering.
+    """
+
+    def maxCoins(self, nums):
+        vals = [1] + nums + [1]
+        m = len(vals)
+        dp = {}
+
+        for left in range(m - 1):
+            dp[(left, left + 1)] = 0
+
+        for left in range(m - 1, -1, -1):
+            for right in range(left + 2, m):
+                best = 0
+                for k in range(left + 1, right):
+                    coins = vals[left] * vals[k] * vals[right]
+                    best = max(best, dp[(left, k)] + coins + dp[(k, right)])
+                dp[(left, right)] = best
+
+        return dp[(0, m - 1)]
+
+
 if __name__ == "__main__":
     sol = Solution()
     assert sol.maxCoins([3, 1, 5, 8]) == 167
     assert sol.maxCoins([1, 5]) == 10
     assert sol.maxCoins([]) == 0
     assert sol.maxCoins([7]) == 7
+
+    sol2 = SolutionBottomUp()
+    assert sol2.maxCoins([3, 1, 5, 8]) == 167
+    assert sol2.maxCoins([1, 5]) == 10
+    assert sol2.maxCoins([]) == 0
+    assert sol2.maxCoins([7]) == 7
+
+    sol3 = SolutionTwoLoop()
+    assert sol3.maxCoins([3, 1, 5, 8]) == 167
+    assert sol3.maxCoins([1, 5]) == 10
+    assert sol3.maxCoins([]) == 0
+    assert sol3.maxCoins([7]) == 7
 
     print("Example tests passed!")
 
@@ -138,6 +227,14 @@ if __name__ == "__main__":
         actual = sol.maxCoins(nums)
         assert expected == actual, (
             f"trial {t}: nums={nums} expected={expected} actual={actual}"
+        )
+        actual2 = sol2.maxCoins(nums)
+        assert expected == actual2, (
+            f"trial {t}: nums={nums} expected={expected} actual2={actual2}"
+        )
+        actual3 = sol3.maxCoins(nums)
+        assert expected == actual3, (
+            f"trial {t}: nums={nums} expected={expected} actual3={actual3}"
         )
 
     print(f"Stress test passed: {trials} trials.")

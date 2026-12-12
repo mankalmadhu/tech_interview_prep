@@ -47,15 +47,12 @@ Space: O(N) - two dist arrays of length n (current + the round's
        each round, not accumulated.
 """
 
-import copy
-
-
 def solve(n, flights, src, dst, k):
     dist = [float("inf")] * n
     dist[src] = 0
 
     for _ in range(k + 1):
-        snapshot = copy.deepcopy(dist)
+        snapshot = dist[:]
         for u, v, w in flights:
             if snapshot[u] + w < dist[v]:
                 dist[v] = snapshot[u] + w
